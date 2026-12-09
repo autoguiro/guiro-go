@@ -1,0 +1,73 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# The hangui binary and the conformance suite come from the hangui release
+# named in HANGUI_VERSION (contracts.md §11.5); the hangui sources are never
+# needed here.
+env:
+  HANGUI_RELEASES: https://github.com/insigmo/hangui/releases/download
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        go: ["1.22", stable]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - name: hangui release (binary and conformance suite)
+        run: |
+          v="$(tr -d '[:space:]' < HANGUI_VERSION)"
+          case "$RUNNER_OS" in Linux) os=linux ;; Windows) os=windows ;; macOS) os=macos ;; esac
+          case "$RUNNER_ARCH" in X64) arch=x86_64 ;; ARM64) arch=arm64 ;; esac
+          exe=""; [ "$os" = windows ] && exe=".exe"
+          mkdir -p "$RUNNER_TEMP/hangui"
+          cd "$RUNNER_TEMP/hangui"
+          curl -fsSL -o hangui.gz "$HANGUI_RELEASES/v$v/hangui-$v-$os-$arch.gz"
+          gunzip -c hangui.gz > "hangui$exe" && chmod +x "hangui$exe"
+          curl -fsSL "$HANGUI_RELEASES/v$v/hangui-conformance-$v.tar.gz" | tar -xz
+          echo "HANGUI_BIN=$RUNNER_TEMP/hangui/hangui$exe" >> "$GITHUB_ENV"
+          echo "HANGUI_CONFORMANCE=$RUNNER_TEMP/hangui/hangui-conformance-$v" >> "$GITHUB_ENV"
+      - run: go vet ./...
+      - name: staticcheck
+        if: matrix.go == 'stable'
+        run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - name: gofmt
+        if: matrix.go == 'stable'
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go test -count=1 ./...
+      - name: race detector
+        if: runner.os == 'Linux'
+        run: go test -count=1 -race ./...
+
+  # A machine with nothing installed: the example downloads hangui itself
+  # (messages on stderr) with the checksum table of the release.
+  fresh-machine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: checksum table matches the release
+        run: go generate ./... && git diff --exit-code checksums_gen.go
+      - name: first run downloads
+        run: go test -count=1 -v ./examples 2>&1 | tee first.log; grep -q "hangui: binary not found" first.log
+      - name: second run takes the cache
+        run: go test -count=1 -v ./examples 2>&1 | tee second.log; ! grep -q "downloading" second.log

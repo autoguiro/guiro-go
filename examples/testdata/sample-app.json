@@ -1,0 +1,163 @@
+{
+  "role": "application",
+  "native_role": "application",
+  "source": "a11y",
+  "name": "sample-app",
+  "app": "sample-app",
+  "pid": 4242,
+  "states": ["enabled", "focused"],
+  "children": [
+    {
+      "role": "window",
+      "native_role": "frame",
+      "name": "Sample Application",
+      "native_id": "mainWindow",
+      "bounds": { "x": 100, "y": 100, "w": 800, "h": 600 },
+      "states": ["enabled", "visible", "showing", "focusable", "focused"],
+      "children": [
+        {
+          "role": "menu_bar",
+          "native_role": "menu bar",
+          "states": ["enabled", "visible", "showing"],
+          "children": [
+            {
+              "role": "menu",
+              "native_role": "menu",
+              "name": "File",
+              "states": ["enabled", "visible", "expandable"],
+              "actions": ["expand", "collapse"],
+              "children": [
+                {
+                  "role": "menu_item",
+                  "native_role": "menu item",
+                  "name": "Open",
+                  "states": ["enabled", "visible"],
+                  "actions": ["invoke"]
+                },
+                {
+                  "role": "menu_item",
+                  "native_role": "menu item",
+                  "name": "Quit",
+                  "states": ["enabled", "visible"],
+                  "actions": ["invoke"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "tab_list",
+          "native_role": "page tab list",
+          "native_id": "tabs",
+          "states": ["enabled", "visible", "showing", "focusable"],
+          "children": [
+            {
+              "role": "tab",
+              "native_role": "page tab",
+              "name": "General",
+              "states": ["enabled", "visible", "showing", "focusable", "focused", "selectable", "selected"],
+              "actions": ["select", "focus"]
+            },
+            {
+              "role": "tab",
+              "native_role": "page tab",
+              "name": "Network",
+              "states": ["enabled", "visible", "showing", "focusable", "selectable"],
+              "actions": ["select", "focus"]
+            },
+            {
+              "role": "tab",
+              "native_role": "page tab",
+              "name": "About",
+              "states": ["enabled", "visible", "showing", "focusable", "selectable"],
+              "actions": ["select", "focus"]
+            }
+          ]
+        },
+        {
+          "role": "tab_panel",
+          "native_role": "page tab",
+          "name": "General",
+          "states": ["enabled", "visible", "showing"],
+          "children": [
+            {
+              "role": "group",
+              "native_role": "panel",
+              "name": "Scan settings",
+              "states": ["enabled", "visible", "showing"],
+              "children": [
+                {
+                  "role": "text",
+                  "native_role": "label",
+                  "name": "Host",
+                  "native_id": "hostLabel",
+                  "states": ["enabled", "visible", "showing"]
+                },
+                {
+                  "role": "edit",
+                  "native_role": "text",
+                  "native_id": "hostInput",
+                  "description": "Host to scan",
+                  "value": "localhost",
+                  "states": ["enabled", "visible", "showing", "focusable", "editable"],
+                  "actions": ["set_value", "focus"]
+                },
+                {
+                  "role": "check_box",
+                  "native_role": "check box",
+                  "name": "Enable proxy",
+                  "native_id": "proxyCheck",
+                  "states": ["enabled", "visible", "showing", "focusable", "checkable"],
+                  "actions": ["toggle", "focus"]
+                },
+                {
+                  "role": "button",
+                  "native_role": "push button",
+                  "name": "Scan",
+                  "native_id": "scanButton",
+                  "description": "Start a full scan",
+                  "bounds": { "x": 120, "y": 480, "w": 80, "h": 24 },
+                  "states": ["enabled", "visible", "showing", "focusable", "default"],
+                  "actions": ["invoke", "focus"]
+                },
+                {
+                  "role": "button",
+                  "native_role": "push button",
+                  "name": "Scan now",
+                  "native_id": "scanNowButton",
+                  "bounds": { "x": 210, "y": 480, "w": 90, "h": 24 },
+                  "states": ["enabled", "visible", "showing", "focusable"],
+                  "actions": ["invoke", "focus"]
+                },
+                {
+                  "role": "button",
+                  "native_role": "push button",
+                  "name": "Reports",
+                  "native_id": "reportsButton",
+                  "description": "No reports yet",
+                  "bounds": { "x": 310, "y": 480, "w": 80, "h": 24 },
+                  "states": ["visible", "showing", "focusable"],
+                  "actions": ["invoke", "focus"]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "status_bar",
+          "native_role": "status bar",
+          "states": ["enabled", "visible", "showing"],
+          "children": [
+            {
+              "role": "text",
+              "native_role": "label",
+              "name": "Ready",
+              "native_id": "statusText",
+              "states": ["enabled", "visible", "showing"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
