@@ -22,6 +22,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         go: ["1.22", stable]
+        # Go 1.22 binaries lack LC_UUID, which current macOS dyld refuses.
+        exclude:
+          - os: macos-latest
+            go: "1.22"
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -48,8 +52,9 @@ jobs:
       - name: staticcheck
         if: matrix.go == 'stable'
         run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      # Linux only: a Windows checkout has CRLF line endings, which gofmt reports.
       - name: gofmt
-        if: matrix.go == 'stable'
+        if: matrix.go == 'stable' && runner.os == 'Linux'
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go test -count=1 ./...
       - name: race detector

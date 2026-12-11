@@ -40,7 +40,7 @@ func payload(t testing.TB) (data []byte, real bool) {
 type fakeRelease struct {
 	*httptest.Server
 	hits  atomic.Int32
-	delay time.Duration
+	delay atomic.Int64 // time.Duration; set while the server runs
 }
 
 func newFakeRelease(t testing.TB, bin []byte) *fakeRelease {
@@ -56,7 +56,7 @@ func newFakeRelease(t testing.TB, bin []byte) *fakeRelease {
 			return
 		}
 		f.hits.Add(1)
-		time.Sleep(f.delay)
+		time.Sleep(time.Duration(f.delay.Load()))
 		_, _ = rw.Write(gz.Bytes())
 	}))
 	t.Cleanup(f.Close)
@@ -256,7 +256,7 @@ func TestDownloadTwoProcesses(t *testing.T) {
 	}
 	bin, _ := payload(t)
 	rel := newFakeRelease(t, bin)
-	rel.delay = 700 * time.Millisecond
+	rel.delay.Store(int64(700 * time.Millisecond))
 	isolate(t, rel.URL, nil)
 	cache := os.Getenv("GUIRO_CACHE_DIR")
 
