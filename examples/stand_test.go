@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/insigmo/guiro-go"
-	"github.com/insigmo/guiro-go/guirotest"
+	"github.com/autoguiro/guiro-go"
+	"github.com/autoguiro/guiro-go/guirotest"
 )
 
 // TestStandKeslGUI is the acceptance test on the stand (a Linux desktop

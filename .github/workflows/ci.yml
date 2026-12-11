@@ -13,7 +13,7 @@ permissions:
 # named in GUIRO_VERSION (contracts.md §11.5); the guiro sources are never
 # needed here.
 env:
-  GUIRO_RELEASES: https://github.com/insigmo/guiro/releases/download
+  GUIRO_RELEASES: https://github.com/autoguiro/guiro/releases/download
 
 jobs:
   test:

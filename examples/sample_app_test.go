@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/insigmo/guiro-go"
-	"github.com/insigmo/guiro-go/guirotest"
+	"github.com/autoguiro/guiro-go"
+	"github.com/autoguiro/guiro-go/guirotest"
 )
 
 // One server for the package, on a free port, closed after the last test.

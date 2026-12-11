@@ -1,3 +1,3 @@
-module github.com/insigmo/guiro-go
+module github.com/autoguiro/guiro-go
 
 go 1.22

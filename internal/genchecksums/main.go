@@ -44,7 +44,7 @@ func run() error {
 	src := os.Getenv("GUIRO_CHECKSUMS")
 	var data []byte
 	if src == "" {
-		src = fmt.Sprintf("https://github.com/insigmo/guiro/releases/download/v%s/checksums.json", version)
+		src = fmt.Sprintf("https://github.com/autoguiro/guiro/releases/download/v%s/checksums.json", version)
 		data, err = get(src)
 	} else {
 		data, err = os.ReadFile(src)

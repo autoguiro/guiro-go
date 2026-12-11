@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/insigmo/guiro-go"
+	"github.com/autoguiro/guiro-go"
 )
 
 // A whole session: start (or join) a server, launch an application, press

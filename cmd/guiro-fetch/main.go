@@ -2,7 +2,7 @@
 // does before it starts a server (contracts.md §11.6), and prints its path.
 // Use it to fill a CI image or the cache ahead of the tests:
 //
-//	go run github.com/insigmo/guiro-go/cmd/guiro-fetch@latest
+//	go run github.com/autoguiro/guiro-go/cmd/guiro-fetch@latest
 //
 // Progress goes to stderr; the path alone goes to stdout.
 package main
@@ -13,7 +13,7 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/insigmo/guiro-go"
+	"github.com/autoguiro/guiro-go"
 )
 
 func main() {

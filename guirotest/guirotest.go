@@ -35,7 +35,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/insigmo/guiro-go"
+	"github.com/autoguiro/guiro-go"
 )
 
 var (

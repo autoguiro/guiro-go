@@ -25,7 +25,7 @@ import (
 
 // DefaultDownloadURL is where releases of guiro are downloaded from unless
 // GUIRO_DOWNLOAD_URL says otherwise.
-const DefaultDownloadURL = "https://github.com/insigmo/guiro/releases/download"
+const DefaultDownloadURL = "https://github.com/autoguiro/guiro/releases/download"
 
 // messages is where the SDK reports finding and downloading the binary
 // (contracts.md §11.6: always stderr, never a logger).

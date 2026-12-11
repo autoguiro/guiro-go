@@ -1,12 +1,12 @@
 # guiro-go
 
-Go SDK for [guiro](https://github.com/insigmo/guiro): read and drive
+Go SDK for [guiro](https://github.com/autoguiro/guiro): read and drive
 desktop GUI applications from `go test` through the accessibility APIs of the
 OS. The SDK is a thin client of the local HTTP API of `guiro serve`; it uses
 only the Go standard library.
 
 ```
-go get github.com/insigmo/guiro-go
+go get github.com/autoguiro/guiro-go
 ```
 
 The SDK version equals the guiro version it is made for (`GUIRO_VERSION`).
@@ -22,8 +22,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/insigmo/guiro-go"
-	"github.com/insigmo/guiro-go/guirotest"
+	"github.com/autoguiro/guiro-go"
+	"github.com/autoguiro/guiro-go/guirotest"
 )
 
 func TestScan(t *testing.T) {
@@ -76,14 +76,14 @@ stderr:
 
 ```
 guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.1.0 for linux-x86_64
-guiro: https://github.com/insigmo/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
+guiro: https://github.com/autoguiro/guiro/releases/download/v0.1.0/guiro-0.1.0-linux-x86_64.gz
 guiro:   -> /home/u/.cache/guiro/0.1.0/guiro
 guiro: 6.2 MB, sha256 ok, ready in 3.1 s
 ```
 
 `GUIRO_DOWNLOAD=0` forbids the download; `GUIRO_DOWNLOAD_URL` points it at a
 mirror. To fill a CI image ahead of time:
-`go run github.com/insigmo/guiro-go/cmd/guiro-fetch@latest`.
+`go run github.com/autoguiro/guiro-go/cmd/guiro-fetch@latest`.
 
 ## Errors
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/insigmo/guiro-go"
+	"github.com/autoguiro/guiro-go"
 )
 
 func fixture(t *testing.T) string {
