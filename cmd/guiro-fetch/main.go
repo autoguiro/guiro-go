@@ -1,8 +1,8 @@
-// Command hangui-fetch finds or downloads the hangui binary the way the SDK
+// Command guiro-fetch finds or downloads the guiro binary the way the SDK
 // does before it starts a server (contracts.md §11.6), and prints its path.
 // Use it to fill a CI image or the cache ahead of the tests:
 //
-//	go run github.com/insigmo/hangui-go/cmd/hangui-fetch@latest
+//	go run github.com/insigmo/guiro-go/cmd/guiro-fetch@latest
 //
 // Progress goes to stderr; the path alone goes to stdout.
 package main
@@ -13,15 +13,15 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/insigmo/hangui-go"
+	"github.com/insigmo/guiro-go"
 )
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	path, err := hangui.EnsureBinary(ctx, hangui.Options{})
+	path, err := guiro.EnsureBinary(ctx, guiro.Options{})
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "hangui:", err)
+		fmt.Fprintln(os.Stderr, "guiro:", err)
 		os.Exit(1)
 	}
 	fmt.Println(path)

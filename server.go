@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"bytes"
@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// server is a `hangui serve` process started by this SDK.
+// server is a `guiro serve` process started by this SDK.
 type server struct {
 	bin       string
 	cmd       *exec.Cmd
@@ -37,7 +37,7 @@ type readyLine struct {
 	StateFile string `json:"state_file"`
 }
 
-// startServer runs `hangui serve --port P --exit-with <pid>` and waits for
+// startServer runs `guiro serve --port P --exit-with <pid>` and waits for
 // its ready line (contracts.md §10.1, §11.2).
 func startServer(ctx context.Context, bin string, r *resolved, opts *Options) (*server, error) {
 	port := r.port
@@ -71,7 +71,7 @@ func startServer(ctx context.Context, bin string, r *resolved, opts *Options) (*
 	s.cmd.WaitDelay = 2 * time.Second
 	if err := s.cmd.Start(); err != nil {
 		return nil, sdkError(CodeServerStartFailed, fmt.Sprintf("cannot run %s: %v", bin, err),
-			"check that the file is a hangui binary for this OS and is executable, or set HANGUI_BIN", err)
+			"check that the file is a guiro binary for this OS and is executable, or set GUIRO_BIN", err)
 	}
 	go func() {
 		s.waitErr = s.cmd.Wait()
@@ -93,7 +93,7 @@ func startServer(ctx context.Context, bin string, r *resolved, opts *Options) (*
 		s.kill()
 		return nil, sdkError(CodeServerStartFailed,
 			fmt.Sprintf("%s serve printed no ready line in %v", bin, r.startTO),
-			"raise HANGUI_START_TIMEOUT_MS if the machine is slow; server log: "+s.logTail(), nil)
+			"raise GUIRO_START_TIMEOUT_MS if the machine is slow; server log: "+s.logTail(), nil)
 	case <-ctx.Done():
 		s.kill()
 		return nil, sdkError(CodeServerStartFailed, "waiting for the server: "+ctx.Err().Error(), "", ctx.Err())
@@ -103,7 +103,7 @@ func startServer(ctx context.Context, bin string, r *resolved, opts *Options) (*
 		s.kill()
 		return nil, sdkError(CodeServerStartFailed,
 			fmt.Sprintf("%s serve printed %q instead of the ready line", bin, line),
-			"is "+bin+" hangui "+Version+"? Set HANGUI_BIN to a matching binary", err)
+			"is "+bin+" guiro "+Version+"? Set GUIRO_BIN to a matching binary", err)
 	}
 	s.url, s.port, s.pid, s.stateFile = strings.TrimRight(rl.URL, "/"), rl.Port, rl.PID, rl.StateFile
 	s.token = r.token
@@ -112,7 +112,7 @@ func startServer(ctx context.Context, bin string, r *resolved, opts *Options) (*
 		if err != nil {
 			s.kill()
 			return nil, sdkError(CodeServerStartFailed, "cannot read the token of the started server: "+err.Error(),
-				"pass Options.Token (or HANGUI_TOKEN) to give the server a token", err)
+				"pass Options.Token (or GUIRO_TOKEN) to give the server a token", err)
 		}
 		s.token = st.Token
 	}

@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"encoding/json"
@@ -29,7 +29,7 @@ const (
 	CodeDownloadFailed    = "download_failed"
 )
 
-// Sentinels for errors.Is: errors.Is(err, hangui.ErrNotFound) is true for
+// Sentinels for errors.Is: errors.Is(err, guiro.ErrNotFound) is true for
 // any *Error whose Code is "not_found".
 var (
 	ErrInternal         = &Error{Code: CodeInternal}
@@ -96,7 +96,7 @@ func (e *Error) Error() string {
 	return b.String()
 }
 
-// Is matches by Code: errors.Is(err, hangui.ErrTimeout).
+// Is matches by Code: errors.Is(err, guiro.ErrTimeout).
 func (e *Error) Is(target error) bool {
 	t, ok := target.(*Error)
 	return ok && t.Code == e.Code
@@ -149,7 +149,7 @@ func parseErrorBody(status int, body []byte) *Error {
 		msg = msg[:500] + "…"
 	}
 	return &Error{Code: CodeInternal, Status: status,
-		Message: fmt.Sprintf("HTTP %d with a body that is not a hangui error: %s", status, msg)}
+		Message: fmt.Sprintf("HTTP %d with a body that is not a guiro error: %s", status, msg)}
 }
 
 func sdkError(code, msg, fix string, err error) *Error {

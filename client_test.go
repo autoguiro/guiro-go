@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"bytes"
@@ -200,7 +200,7 @@ func TestStartJoinsRunningServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	if other.OwnsServer() {
-		t.Fatal("Start on a port with a running hangui must join it, not start one")
+		t.Fatal("Start on a port with a running guiro must join it, not start one")
 	}
 	if _, err := other.Apps(ctx); err != nil {
 		t.Fatalf("joined client has no token (state file): %v", err)
@@ -250,9 +250,9 @@ func TestStartPortInUse(t *testing.T) {
 }
 
 func TestStartServerFails(t *testing.T) {
-	bin := os.Getenv("HANGUI_BIN")
+	bin := os.Getenv("GUIRO_BIN")
 	if bin == "" {
-		t.Skip("HANGUI_BIN is not set")
+		t.Skip("GUIRO_BIN is not set")
 	}
 	// A §6 error as the last stderr line becomes the cause.
 	_, err := Start(testCtx(t), Options{Port: FreePort, Binary: bin, Args: []string{"--host", "0.0.0.0"}})
@@ -277,7 +277,7 @@ func TestConnectNotRunning(t *testing.T) {
 	url := "http://" + ln.Addr().String()
 	ln.Close()
 	_, err = Connect(testCtx(t), Options{URL: url})
-	if !errors.Is(err, ErrNotRunning) || !strings.Contains(err.Error(), "hangui serve") {
+	if !errors.Is(err, ErrNotRunning) || !strings.Contains(err.Error(), "guiro serve") {
 		t.Fatalf("Connect to nothing: %v", err)
 	}
 	if IsRunning(testCtx(t), url) {
@@ -288,7 +288,7 @@ func TestConnectNotRunning(t *testing.T) {
 func TestProtocolMismatch(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"name":"hangui","version":"9.0.0","protocol":99,"pid":1,"fixture":false}`)
+		fmt.Fprint(w, `{"name":"guiro","version":"9.0.0","protocol":99,"pid":1,"fixture":false}`)
 	}))
 	defer srv.Close()
 	_, err := Connect(testCtx(t), Options{URL: srv.URL})
@@ -300,13 +300,13 @@ func TestProtocolMismatch(t *testing.T) {
 		t.Fatalf("Start on a server of another protocol: %v", err)
 	}
 	if !IsRunning(testCtx(t), srv.URL) {
-		t.Fatal("IsRunning: a hangui answered")
+		t.Fatal("IsRunning: a guiro answered")
 	}
 
-	notHangui := httptest.NewServer(http.NotFoundHandler())
-	defer notHangui.Close()
-	if IsRunning(testCtx(t), notHangui.URL) {
-		t.Fatal("IsRunning: something that is not hangui")
+	notGuiro := httptest.NewServer(http.NotFoundHandler())
+	defer notGuiro.Close()
+	if IsRunning(testCtx(t), notGuiro.URL) {
+		t.Fatal("IsRunning: something that is not guiro")
 	}
 }
 
@@ -335,22 +335,22 @@ func TestUnknownErrorCodeAndBody(t *testing.T) {
 }
 
 func TestOptionsResolve(t *testing.T) {
-	for _, k := range []string{"HANGUI_URL", "HANGUI_PORT", "HANGUI_TOKEN", "HANGUI_TIMEOUT_MS", "HANGUI_START_TIMEOUT_MS"} {
+	for _, k := range []string{"GUIRO_URL", "GUIRO_PORT", "GUIRO_TOKEN", "GUIRO_TIMEOUT_MS", "GUIRO_START_TIMEOUT_MS"} {
 		t.Setenv(k, "")
 	}
 	r, err := (&Options{}).resolve()
 	if err != nil || r.url != "http://127.0.0.1:7357" || r.timeout != 5*time.Second || r.startTO != 10*time.Second {
 		t.Fatalf("defaults: %+v, %v", r, err)
 	}
-	t.Setenv("HANGUI_PORT", "7400")
+	t.Setenv("GUIRO_PORT", "7400")
 	if r, _ = (&Options{}).resolve(); r.url != "http://127.0.0.1:7400" || r.port != 7400 {
-		t.Fatalf("HANGUI_PORT: %+v", r)
+		t.Fatalf("GUIRO_PORT: %+v", r)
 	}
-	t.Setenv("HANGUI_URL", "http://localhost:7500/")
-	t.Setenv("HANGUI_TOKEN", "envtoken")
-	t.Setenv("HANGUI_TIMEOUT_MS", "250")
+	t.Setenv("GUIRO_URL", "http://localhost:7500/")
+	t.Setenv("GUIRO_TOKEN", "envtoken")
+	t.Setenv("GUIRO_TIMEOUT_MS", "250")
 	if r, _ = (&Options{}).resolve(); r.url != "http://localhost:7500" || r.port != 7500 || r.token != "envtoken" || r.timeout != 250*time.Millisecond {
-		t.Fatalf("HANGUI_URL wins over HANGUI_PORT: %+v", r)
+		t.Fatalf("GUIRO_URL wins over GUIRO_PORT: %+v", r)
 	}
 	if r, _ = (&Options{Port: 7600, Token: "t", Timeout: time.Second}).resolve(); r.url != "http://127.0.0.1:7600" || r.token != "t" || r.timeout != time.Second {
 		t.Fatalf("arguments win: %+v", r)
@@ -358,14 +358,14 @@ func TestOptionsResolve(t *testing.T) {
 	if r, _ = (&Options{Port: FreePort}).resolve(); !r.freePort {
 		t.Fatalf("FreePort: %+v", r)
 	}
-	t.Setenv("HANGUI_URL", "")
-	t.Setenv("HANGUI_PORT", "0")
+	t.Setenv("GUIRO_URL", "")
+	t.Setenv("GUIRO_PORT", "0")
 	if r, _ = (&Options{}).resolve(); !r.freePort {
-		t.Fatalf("HANGUI_PORT=0: %+v", r)
+		t.Fatalf("GUIRO_PORT=0: %+v", r)
 	}
-	t.Setenv("HANGUI_TIMEOUT_MS", "soon")
+	t.Setenv("GUIRO_TIMEOUT_MS", "soon")
 	if _, err = (&Options{}).resolve(); !errors.Is(err, ErrUsage) {
-		t.Fatalf("bad HANGUI_TIMEOUT_MS: %v", err)
+		t.Fatalf("bad GUIRO_TIMEOUT_MS: %v", err)
 	}
 }
 
@@ -399,14 +399,14 @@ func TestNodeText(t *testing.T) {
 }
 
 func TestVersionFile(t *testing.T) {
-	data, err := os.ReadFile("HANGUI_VERSION")
+	data, err := os.ReadFile("GUIRO_VERSION")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if v := strings.TrimSpace(string(data)); v != Version {
-		t.Fatalf("HANGUI_VERSION %q, Version %q", v, Version)
+		t.Fatalf("GUIRO_VERSION %q, Version %q", v, Version)
 	}
 	if len(checksums) > 0 && checksumsVersion != Version {
-		t.Fatalf("checksums_gen.go is for hangui %q, the SDK for %q: run go generate", checksumsVersion, Version)
+		t.Fatalf("checksums_gen.go is for guiro %q, the SDK for %q: run go generate", checksumsVersion, Version)
 	}
 }

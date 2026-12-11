@@ -1,4 +1,4 @@
-package hanguitest
+package guirotest
 
 import (
 	"bytes"
@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/insigmo/hangui-go"
+	"github.com/insigmo/guiro-go"
 )
 
 func fixture(t *testing.T) string {
-	d := os.Getenv("HANGUI_CONFORMANCE")
+	d := os.Getenv("GUIRO_CONFORMANCE")
 	if d == "" {
-		t.Skip("HANGUI_CONFORMANCE is not set")
+		t.Skip("GUIRO_CONFORMANCE is not set")
 	}
 	p, err := filepath.Abs(filepath.Join(d, "fixtures", "sample-app.json"))
 	if err != nil {
@@ -26,13 +26,13 @@ func fixture(t *testing.T) string {
 func TestStartAndArtifacts(t *testing.T) {
 	var url string
 	t.Run("server per test", func(t *testing.T) {
-		c := Start(t, hangui.Options{Port: hangui.FreePort, Fixture: fixture(t)})
+		c := Start(t, guiro.Options{Port: guiro.FreePort, Fixture: fixture(t)})
 		if !c.OwnsServer() {
 			t.Fatal("FreePort must start an own server")
 		}
 		url = c.URL()
 
-		t.Setenv("HANGUI_ARTIFACTS_DIR", t.TempDir())
+		t.Setenv("GUIRO_ARTIFACTS_DIR", t.TempDir())
 		dir := SaveArtifacts(t, c, "sample-app")
 		png, err := os.ReadFile(filepath.Join(dir, "screenshot.png"))
 		if err != nil || !bytes.HasPrefix(png, []byte("\x89PNG")) {
@@ -49,17 +49,17 @@ func TestStartAndArtifacts(t *testing.T) {
 	if url == "" {
 		return
 	}
-	if hangui.IsRunning(context.Background(), url) {
+	if guiro.IsRunning(context.Background(), url) {
 		t.Fatal("t.Cleanup did not stop the server of the subtest")
 	}
 }
 
 func TestOptionsFromFlags(t *testing.T) {
-	*flagBin = "/opt/hangui"
+	*flagBin = "/opt/guiro"
 	*flagPort = 7400
 	defer func() { *flagBin, *flagPort = "", 0 }()
-	o := merge([]hangui.Options{{Fixture: "f.json"}})
-	if o.Binary != "/opt/hangui" || o.Port != 7400 || o.Fixture != "f.json" {
+	o := merge([]guiro.Options{{Fixture: "f.json"}})
+	if o.Binary != "/opt/guiro" || o.Port != 7400 || o.Fixture != "f.json" {
 		t.Fatalf("merge: %+v", o)
 	}
 }

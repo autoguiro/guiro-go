@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"context"
@@ -8,18 +8,18 @@ import (
 	"time"
 )
 
-// The tests that need a hangui server read two settings:
+// The tests that need a guiro server read two settings:
 //
-//	HANGUI_BIN          the hangui binary (or anything EnsureBinary finds)
-//	HANGUI_CONFORMANCE  the unpacked hangui-conformance-<version> folder
+//	GUIRO_BIN          the guiro binary (or anything EnsureBinary finds)
+//	GUIRO_CONFORMANCE  the unpacked guiro-conformance-<version> folder
 //
-// Without HANGUI_CONFORMANCE they are skipped; the rest of the suite runs.
+// Without GUIRO_CONFORMANCE they are skipped; the rest of the suite runs.
 
 func conformanceDir(t testing.TB) string {
 	t.Helper()
-	d := os.Getenv("HANGUI_CONFORMANCE")
+	d := os.Getenv("GUIRO_CONFORMANCE")
 	if d == "" {
-		t.Skip("HANGUI_CONFORMANCE is not set: no conformance suite to run the server on")
+		t.Skip("GUIRO_CONFORMANCE is not set: no conformance suite to run the server on")
 	}
 	abs, err := filepath.Abs(d)
 	if err != nil {

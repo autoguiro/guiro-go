@@ -1,3 +1,3 @@
-module github.com/insigmo/hangui-go
+module github.com/insigmo/guiro-go
 
 go 1.22

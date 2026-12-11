@@ -1,7 +1,7 @@
-// Package examples shows a `go test` suite written against hangui.
+// Package examples shows a `go test` suite written against guiro.
 //
-// It runs on the recorded tree in testdata/sample-app.json (`hangui serve
-// --fixture`), so it needs no desktop: on a machine without hangui the first
+// It runs on the recorded tree in testdata/sample-app.json (`guiro serve
+// --fixture`), so it needs no desktop: on a machine without guiro the first
 // run downloads the binary (messages on stderr), the next ones take it from
 // the cache.
 package examples
@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/insigmo/hangui-go"
-	"github.com/insigmo/hangui-go/hanguitest"
+	"github.com/insigmo/guiro-go"
+	"github.com/insigmo/guiro-go/guirotest"
 )
 
 // One server for the package, on a free port, closed after the last test.
@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
-	os.Exit(hanguitest.Main(m, hangui.Options{Port: hangui.FreePort, Fixture: fixture}))
+	os.Exit(guirotest.Main(m, guiro.Options{Port: guiro.FreePort, Fixture: fixture}))
 }
 
 func ctx(t *testing.T) context.Context {
@@ -35,12 +35,12 @@ func ctx(t *testing.T) context.Context {
 
 // reset gives each test the recorded tree as it was, and keeps a
 // screenshot and the tree of the application if the test fails.
-func reset(t *testing.T) *hangui.Client {
-	c := hanguitest.Start(t)
+func reset(t *testing.T) *guiro.Client {
+	c := guirotest.Start(t)
 	if err := c.ResetFixture(ctx(t)); err != nil {
 		t.Fatal(err)
 	}
-	hanguitest.OnFailure(t, c, "sample-app")
+	guirotest.OnFailure(t, c, "sample-app")
 	return c
 }
 
@@ -61,7 +61,7 @@ func TestProxySettings(t *testing.T) {
 	if _, err := proxy.Toggle(ctx(t)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := proxy.Wait(ctx(t), hangui.State("checked")); err != nil {
+	if _, err := proxy.Wait(ctx(t), guiro.State("checked")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -83,8 +83,8 @@ func TestProxySettings(t *testing.T) {
 
 func TestDisabledReportsButton(t *testing.T) {
 	c := reset(t)
-	_, err := c.Locator(`button[name="Reports"]`).Invoke(ctx(t), hangui.Timeout(0))
-	if !errors.Is(err, hangui.ErrDisabled) {
+	_, err := c.Locator(`button[name="Reports"]`).Invoke(ctx(t), guiro.Timeout(0))
+	if !errors.Is(err, guiro.ErrDisabled) {
 		t.Fatalf("Reports should be disabled, got %v", err)
 	}
 }

@@ -1,4 +1,4 @@
-package hangui_test
+package guiro_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/insigmo/hangui-go"
+	"github.com/insigmo/guiro-go"
 )
 
 // A whole session: start (or join) a server, launch an application, press
@@ -15,7 +15,7 @@ import (
 // side, so there are no sleeps.
 func Example() {
 	ctx := context.Background()
-	c, err := hangui.Start(ctx, hangui.Options{})
+	c, err := guiro.Start(ctx, guiro.Options{})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func Example() {
 	if _, err := app.Locator(`button[name="Scan"]`).Invoke(ctx); err != nil {
 		log.Fatal(err) // the text carries the fix and the candidates
 	}
-	status, err := app.Locator(`status_bar >> label`).Text(ctx, hangui.Timeout(10*time.Second))
+	status, err := app.Locator(`status_bar >> label`).Text(ctx, guiro.Timeout(10*time.Second))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func Example() {
 // A three-line script without a test around it: the App owns its server.
 func ExampleLaunch() {
 	ctx := context.Background()
-	app, err := hangui.Launch(ctx, "gnome-calculator", hangui.Probe("none"))
+	app, err := guiro.Launch(ctx, "gnome-calculator", guiro.Probe("none"))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -51,10 +51,10 @@ func ExampleLaunch() {
 	}
 }
 
-// Errors are *hangui.Error; errors.Is matches them by code.
+// Errors are *guiro.Error; errors.Is matches them by code.
 func ExampleError() {
-	err := error(&hangui.Error{
-		Code:    hangui.CodeAmbiguous,
+	err := error(&guiro.Error{
+		Code:    guiro.CodeAmbiguous,
 		Message: "2 elements match button",
 		Fix:     "narrow the selector, e.g. with [name=…] or :nth(N)",
 		Candidates: []string{
@@ -62,7 +62,7 @@ func ExampleError() {
 			`window "Main" > button "Cancel"`,
 		},
 	})
-	fmt.Println(errors.Is(err, hangui.ErrAmbiguous))
+	fmt.Println(errors.Is(err, guiro.ErrAmbiguous))
 	fmt.Println(err)
 	// Output:
 	// true

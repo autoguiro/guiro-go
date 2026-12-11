@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"bytes"
@@ -23,18 +23,18 @@ import (
 // §11.5: finding and downloading the binary against a fake release on a
 // local HTTP server, with an empty PATH and a temporary cache.
 
-// payload is what the fake release serves: the real hangui binary when
-// HANGUI_BIN is set (so the download can be run), otherwise a stand-in.
+// payload is what the fake release serves: the real guiro binary when
+// GUIRO_BIN is set (so the download can be run), otherwise a stand-in.
 func payload(t testing.TB) (data []byte, real bool) {
 	t.Helper()
-	if p := os.Getenv("HANGUI_BIN"); p != "" {
+	if p := os.Getenv("GUIRO_BIN"); p != "" {
 		b, err := os.ReadFile(p)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return b, true
 	}
-	return []byte("#!/bin/sh\necho not really hangui\n"), false
+	return []byte("#!/bin/sh\necho not really guiro\n"), false
 }
 
 type fakeRelease struct {
@@ -49,7 +49,7 @@ func newFakeRelease(t testing.TB, bin []byte) *fakeRelease {
 	_, _ = w.Write(bin)
 	_ = w.Close()
 	f := &fakeRelease{}
-	want := fmt.Sprintf("/v%s/hangui-%s-%s.gz", Version, Version, Platform())
+	want := fmt.Sprintf("/v%s/guiro-%s-%s.gz", Version, Version, Platform())
 	f.Server = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != want {
 			http.NotFound(rw, r)
@@ -72,12 +72,12 @@ func sum(b []byte) string {
 // the message writer; it returns the captured messages.
 func isolate(t *testing.T, base string, table map[string]string) *syncBuffer {
 	t.Helper()
-	t.Setenv("HANGUI_BIN", "")
+	t.Setenv("GUIRO_BIN", "")
 	t.Setenv("PATH", "")
-	t.Setenv("HANGUI_CACHE_DIR", t.TempDir())
-	t.Setenv("HANGUI_DOWNLOAD_URL", base)
-	t.Setenv("HANGUI_DOWNLOAD", "")
-	t.Setenv("HANGUI_DOWNLOAD_TIMEOUT_MS", "")
+	t.Setenv("GUIRO_CACHE_DIR", t.TempDir())
+	t.Setenv("GUIRO_DOWNLOAD_URL", base)
+	t.Setenv("GUIRO_DOWNLOAD", "")
+	t.Setenv("GUIRO_DOWNLOAD_TIMEOUT_MS", "")
 	oldTable, oldMsg := checksums, messages
 	buf := &syncBuffer{}
 	checksums, messages = table, buf
@@ -123,9 +123,9 @@ func TestDownloadThenCache(t *testing.T) {
 	}
 	out := msgs.String()
 	for _, want := range []string{
-		"hangui: binary not found (HANGUI_BIN, PATH, cache) — downloading " + Version + " for " + Platform() + "\n",
-		"hangui: " + rel.URL + "/v" + Version + "/hangui-" + Version + "-" + Platform() + ".gz\n",
-		"hangui:   -> " + path + "\n",
+		"guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading " + Version + " for " + Platform() + "\n",
+		"guiro: " + rel.URL + "/v" + Version + "/guiro-" + Version + "-" + Platform() + ".gz\n",
+		"guiro:   -> " + path + "\n",
 		" MB, sha256 ok, ready in ",
 	} {
 		if !strings.Contains(out, want) {
@@ -144,7 +144,7 @@ func TestDownloadThenCache(t *testing.T) {
 	}
 
 	if !real {
-		t.Log("HANGUI_BIN is not set: the downloaded stand-in is not run")
+		t.Log("GUIRO_BIN is not set: the downloaded stand-in is not run")
 		return
 	}
 	cmd := exec.Command(path, "version", "--format", "json")
@@ -152,7 +152,7 @@ func TestDownloadThenCache(t *testing.T) {
 		t.Fatalf("the downloaded binary does not run: %s %v", v, err)
 	}
 	// And the SDK starts a server with it.
-	if dir := os.Getenv("HANGUI_CONFORMANCE"); dir != "" {
+	if dir := os.Getenv("GUIRO_CONFORMANCE"); dir != "" {
 		c, err := Start(ctx, Options{Port: FreePort, Fixture: filepath.Join(dir, "fixtures", "sample-app.json")})
 		if err != nil {
 			t.Fatalf("Start with the downloaded binary: %v", err)
@@ -184,7 +184,7 @@ func TestDownloadHTTPError(t *testing.T) {
 	isolate(t, rel.URL+"/elsewhere", map[string]string{Platform(): sum([]byte("x"))})
 	_, err := EnsureBinary(testCtx(t), Options{})
 	var he *Error
-	if !errors.As(err, &he) || he.Code != CodeDownloadFailed || he.Cause == nil || he.Cause.Code != "http" || !strings.Contains(he.Fix, "HANGUI_BIN") {
+	if !errors.As(err, &he) || he.Code != CodeDownloadFailed || he.Cause == nil || he.Cause.Code != "http" || !strings.Contains(he.Fix, "GUIRO_BIN") {
 		t.Fatalf("HTTP 404: %v", err)
 	}
 }
@@ -192,10 +192,10 @@ func TestDownloadHTTPError(t *testing.T) {
 func TestDownloadForbidden(t *testing.T) {
 	rel := newFakeRelease(t, []byte("x"))
 	isolate(t, rel.URL, map[string]string{Platform(): sum([]byte("x"))})
-	t.Setenv("HANGUI_DOWNLOAD", "0")
+	t.Setenv("GUIRO_DOWNLOAD", "0")
 	_, err := EnsureBinary(testCtx(t), Options{})
-	if !errors.Is(err, ErrBinaryNotFound) || !strings.Contains(err.Error(), "HANGUI_BIN") || rel.hits.Load() != 0 {
-		t.Fatalf("HANGUI_DOWNLOAD=0: %v (%d downloads)", err, rel.hits.Load())
+	if !errors.Is(err, ErrBinaryNotFound) || !strings.Contains(err.Error(), "GUIRO_BIN") || rel.hits.Load() != 0 {
+		t.Fatalf("GUIRO_DOWNLOAD=0: %v (%d downloads)", err, rel.hits.Load())
 	}
 }
 
@@ -211,11 +211,11 @@ func TestNoBuildForPlatform(t *testing.T) {
 func TestExplicitBinaryIsNotReplaced(t *testing.T) {
 	rel := newFakeRelease(t, []byte("x"))
 	isolate(t, rel.URL, map[string]string{Platform(): sum([]byte("x"))})
-	missing := filepath.Join(t.TempDir(), "no-hangui")
-	t.Setenv("HANGUI_BIN", missing)
+	missing := filepath.Join(t.TempDir(), "no-guiro")
+	t.Setenv("GUIRO_BIN", missing)
 	_, err := EnsureBinary(testCtx(t), Options{})
 	if !errors.Is(err, ErrBinaryNotFound) || rel.hits.Load() != 0 {
-		t.Fatalf("missing HANGUI_BIN: %v (%d downloads)", err, rel.hits.Load())
+		t.Fatalf("missing GUIRO_BIN: %v (%d downloads)", err, rel.hits.Load())
 	}
 	_, err = EnsureBinary(testCtx(t), Options{Binary: missing})
 	if !errors.Is(err, ErrBinaryNotFound) {
@@ -226,7 +226,7 @@ func TestExplicitBinaryIsNotReplaced(t *testing.T) {
 func TestBinaryOnPath(t *testing.T) {
 	bin, real := payload(t)
 	if !real {
-		t.Skip("HANGUI_BIN is not set: no real binary to put on PATH")
+		t.Skip("GUIRO_BIN is not set: no real binary to put on PATH")
 	}
 	rel := newFakeRelease(t, bin)
 	msgs := isolate(t, rel.URL, map[string]string{Platform(): sum(bin)})
@@ -240,7 +240,7 @@ func TestBinaryOnPath(t *testing.T) {
 	if err != nil || got != onPath || rel.hits.Load() != 0 {
 		t.Fatalf("binary on PATH: %s, %v, %d downloads", got, err, rel.hits.Load())
 	}
-	if want := "hangui: using " + onPath + " (" + Version + ")\n"; msgs.String() != want {
+	if want := "guiro: using " + onPath + " (" + Version + ")\n"; msgs.String() != want {
 		t.Fatalf("stderr %q, want %q", msgs.String(), want)
 	}
 	if _, err := EnsureBinary(testCtx(t), Options{}); err != nil || strings.Count(msgs.String(), "using") != 1 {
@@ -251,14 +251,14 @@ func TestBinaryOnPath(t *testing.T) {
 // TestDownloadTwoProcesses runs EnsureBinary in two processes at once: one
 // downloads, the other waits for the lock and takes the file.
 func TestDownloadTwoProcesses(t *testing.T) {
-	if os.Getenv("HANGUI_GO_TEST_HELPER") == "ensure" {
+	if os.Getenv("GUIRO_GO_TEST_HELPER") == "ensure" {
 		return // the helper's own run of this test (see TestMain)
 	}
 	bin, _ := payload(t)
 	rel := newFakeRelease(t, bin)
 	rel.delay = 700 * time.Millisecond
 	isolate(t, rel.URL, nil)
-	cache := os.Getenv("HANGUI_CACHE_DIR")
+	cache := os.Getenv("GUIRO_CACHE_DIR")
 
 	type result struct {
 		out, errOut string
@@ -269,10 +269,10 @@ func TestDownloadTwoProcesses(t *testing.T) {
 		go func() {
 			cmd := exec.Command(os.Args[0], "-test.run=^TestDownloadTwoProcesses$")
 			cmd.Env = append(os.Environ(),
-				"HANGUI_GO_TEST_HELPER=ensure",
-				"HANGUI_GO_TEST_SHA="+sum(bin),
-				"HANGUI_CACHE_DIR="+cache,
-				"HANGUI_DOWNLOAD_URL="+rel.URL,
+				"GUIRO_GO_TEST_HELPER=ensure",
+				"GUIRO_GO_TEST_SHA="+sum(bin),
+				"GUIRO_CACHE_DIR="+cache,
+				"GUIRO_DOWNLOAD_URL="+rel.URL,
 				"PATH=")
 			var out, errOut bytes.Buffer
 			cmd.Stdout, cmd.Stderr = &out, &errOut
@@ -305,8 +305,8 @@ func TestDownloadTwoProcesses(t *testing.T) {
 // TestDownloadTwoProcesses: the checksum table is swapped in Go, not
 // through anything the SDK reads.
 func TestMain(m *testing.M) {
-	if os.Getenv("HANGUI_GO_TEST_HELPER") == "ensure" {
-		checksums = map[string]string{Platform(): os.Getenv("HANGUI_GO_TEST_SHA")}
+	if os.Getenv("GUIRO_GO_TEST_HELPER") == "ensure" {
+		checksums = map[string]string{Platform(): os.Getenv("GUIRO_GO_TEST_SHA")}
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		path, err := EnsureBinary(ctx, Options{})
 		cancel()

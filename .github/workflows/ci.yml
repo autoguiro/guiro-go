@@ -9,11 +9,11 @@ on:
 permissions:
   contents: read
 
-# The hangui binary and the conformance suite come from the hangui release
-# named in HANGUI_VERSION (contracts.md §11.5); the hangui sources are never
+# The guiro binary and the conformance suite come from the guiro release
+# named in GUIRO_VERSION (contracts.md §11.5); the guiro sources are never
 # needed here.
 env:
-  HANGUI_RELEASES: https://github.com/insigmo/hangui/releases/download
+  GUIRO_RELEASES: https://github.com/insigmo/guiro/releases/download
 
 jobs:
   test:
@@ -31,19 +31,19 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go }}
-      - name: hangui release (binary and conformance suite)
+      - name: guiro release (binary and conformance suite)
         run: |
-          v="$(tr -d '[:space:]' < HANGUI_VERSION)"
+          v="$(tr -d '[:space:]' < GUIRO_VERSION)"
           case "$RUNNER_OS" in Linux) os=linux ;; Windows) os=windows ;; macOS) os=macos ;; esac
           case "$RUNNER_ARCH" in X64) arch=x86_64 ;; ARM64) arch=arm64 ;; esac
           exe=""; [ "$os" = windows ] && exe=".exe"
-          mkdir -p "$RUNNER_TEMP/hangui"
-          cd "$RUNNER_TEMP/hangui"
-          curl -fsSL -o hangui.gz "$HANGUI_RELEASES/v$v/hangui-$v-$os-$arch.gz"
-          gunzip -c hangui.gz > "hangui$exe" && chmod +x "hangui$exe"
-          curl -fsSL "$HANGUI_RELEASES/v$v/hangui-conformance-$v.tar.gz" | tar -xz
-          echo "HANGUI_BIN=$RUNNER_TEMP/hangui/hangui$exe" >> "$GITHUB_ENV"
-          echo "HANGUI_CONFORMANCE=$RUNNER_TEMP/hangui/hangui-conformance-$v" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/guiro"
+          cd "$RUNNER_TEMP/guiro"
+          curl -fsSL -o guiro.gz "$GUIRO_RELEASES/v$v/guiro-$v-$os-$arch.gz"
+          gunzip -c guiro.gz > "guiro$exe" && chmod +x "guiro$exe"
+          curl -fsSL "$GUIRO_RELEASES/v$v/guiro-conformance-$v.tar.gz" | tar -xz
+          echo "GUIRO_BIN=$RUNNER_TEMP/guiro/guiro$exe" >> "$GITHUB_ENV"
+          echo "GUIRO_CONFORMANCE=$RUNNER_TEMP/guiro/guiro-conformance-$v" >> "$GITHUB_ENV"
       - run: go vet ./...
       - name: staticcheck
         if: matrix.go == 'stable'
@@ -56,7 +56,7 @@ jobs:
         if: runner.os == 'Linux'
         run: go test -count=1 -race ./...
 
-  # A machine with nothing installed: the example downloads hangui itself
+  # A machine with nothing installed: the example downloads guiro itself
   # (messages on stderr) with the checksum table of the release.
   fresh-machine:
     runs-on: ubuntu-latest
@@ -68,6 +68,6 @@ jobs:
       - name: checksum table matches the release
         run: go generate ./... && git diff --exit-code checksums_gen.go
       - name: first run downloads
-        run: go test -count=1 -v ./examples 2>&1 | tee first.log; grep -q "hangui: binary not found" first.log
+        run: go test -count=1 -v ./examples 2>&1 | tee first.log; grep -q "guiro: binary not found" first.log
       - name: second run takes the cache
         run: go test -count=1 -v ./examples 2>&1 | tee second.log; ! grep -q "downloading" second.log

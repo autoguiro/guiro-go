@@ -1,4 +1,4 @@
-# A local hangui build and conformance suite (HANGUI_BIN, HANGUI_CONFORMANCE)
+# A local guiro build and conformance suite (GUIRO_BIN, GUIRO_CONFORMANCE)
 /.local/
 *.test
 *.out

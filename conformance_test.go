@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"bytes"
@@ -17,8 +17,8 @@ import (
 	"time"
 )
 
-// TestConformance runs the hangui conformance suite (contracts.md §11.5,
-// conformance/README.md of the hangui release) against `hangui serve --port
+// TestConformance runs the guiro conformance suite (contracts.md §11.5,
+// conformance/README.md of the guiro release) against `guiro serve --port
 // 0 --fixture …`, started the way the SDK starts it.
 
 type confSuite struct {
@@ -111,7 +111,7 @@ func TestConformance(t *testing.T) {
 		}
 	}
 	total := len(suite.Cases) + len(suite.Processes)
-	t.Logf("conformance: %d/%d passed (hangui %s, protocol %d)", passed, total, c.health.Version, c.health.Protocol)
+	t.Logf("conformance: %d/%d passed (guiro %s, protocol %d)", passed, total, c.health.Version, c.health.Protocol)
 
 	// Finishing: shutdown answers 200, the process exits 0 in 10 s, the
 	// state file is gone.

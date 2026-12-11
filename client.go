@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"bytes"
@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Client talks to one `hangui serve`. It is safe for concurrent use; the
+// Client talks to one `guiro serve`. It is safe for concurrent use; the
 // server runs requests to the GUI one at a time anyway.
 type Client struct {
 	url     string
@@ -51,9 +51,9 @@ func (c *Client) OwnsServer() bool { return c.server != nil }
 // ServerInfo is GET /v1/health as read when the client connected.
 func (c *Client) ServerInfo() Health { return c.health }
 
-// IsRunning reports whether a hangui server answers GET /v1/health at url
-// within one second. An empty url is resolved as in Options (HANGUI_URL,
-// HANGUI_PORT, 127.0.0.1:7357). It never fails: anything else is false.
+// IsRunning reports whether a guiro server answers GET /v1/health at url
+// within one second. An empty url is resolved as in Options (GUIRO_URL,
+// GUIRO_PORT, 127.0.0.1:7357). It never fails: anything else is false.
 func IsRunning(ctx context.Context, url string) bool {
 	if url == "" {
 		r, err := (&Options{}).resolve()
@@ -67,7 +67,7 @@ func IsRunning(ctx context.Context, url string) bool {
 }
 
 // probeHealth asks /v1/health with a one second limit. A nil error means a
-// hangui server answered.
+// guiro server answered.
 func probeHealth(ctx context.Context, c *Client) (*Health, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
@@ -75,18 +75,18 @@ func probeHealth(ctx context.Context, c *Client) (*Health, error) {
 	if err := c.call(ctx, http.MethodGet, "/v1/health", nil, &h, 0); err != nil {
 		return nil, err
 	}
-	if h.Name != "hangui" {
-		return nil, fmt.Errorf("%s/v1/health answered, but not as hangui (name %q)", c.url, h.Name)
+	if h.Name != "guiro" {
+		return nil, fmt.Errorf("%s/v1/health answered, but not as guiro (name %q)", c.url, h.Name)
 	}
 	return &h, nil
 }
 
 func protocolMismatch(h *Health, url string) *Error {
 	return sdkError(CodeProtocolMismatch,
-		fmt.Sprintf("the server at %s is hangui %s with protocol %d; this SDK (hangui-go %s) speaks protocol %d",
+		fmt.Sprintf("the server at %s is guiro %s with protocol %d; this SDK (guiro-go %s) speaks protocol %d",
 			url, h.Version, h.Protocol, Version, Protocol),
-		fmt.Sprintf("run hangui %s (set HANGUI_BIN, or let hangui.Start download it on another port), "+
-			"or use the hangui-go release made for hangui %s", Version, h.Version), nil)
+		fmt.Sprintf("run guiro %s (set GUIRO_BIN, or let guiro.Start download it on another port), "+
+			"or use the guiro-go release made for guiro %s", Version, h.Version), nil)
 }
 
 // Connect connects to a running server and never starts one. Nothing
@@ -98,7 +98,7 @@ func Connect(ctx context.Context, opts Options) (*Client, error) {
 	}
 	if r.freePort {
 		return nil, sdkError(CodeUsage, "port 0 (FreePort) means a new server; Connect only joins a running one",
-			"use hangui.Start, or give the port of the running server", nil)
+			"use guiro.Start, or give the port of the running server", nil)
 	}
 	return connect(ctx, r)
 }
@@ -107,8 +107,8 @@ func connect(ctx context.Context, r *resolved) (*Client, error) {
 	c := newClient(r.url, r.token, r.timeout)
 	h, err := probeHealth(ctx, c)
 	if err != nil {
-		return nil, sdkError(CodeNotRunning, fmt.Sprintf("no hangui server at %s (%v)", r.url, err),
-			"start `hangui serve` or use hangui.Start, which starts one", err)
+		return nil, sdkError(CodeNotRunning, fmt.Sprintf("no guiro server at %s (%v)", r.url, err),
+			"start `guiro serve` or use guiro.Start, which starts one", err)
 	}
 	if h.Protocol != Protocol {
 		return nil, protocolMismatch(h, r.url)
@@ -122,8 +122,8 @@ func connect(ctx context.Context, r *resolved) (*Client, error) {
 	return c, nil
 }
 
-// Start connects to the hangui server on the port if one is running (and
-// Close then leaves it running), and otherwise starts its own `hangui serve`
+// Start connects to the guiro server on the port if one is running (and
+// Close then leaves it running), and otherwise starts its own `guiro serve`
 // with the binary found or downloaded by EnsureBinary (contracts.md §11.2).
 // With Port FreePort it always starts its own server on a free port.
 func Start(ctx context.Context, opts Options) (*Client, error) {
@@ -141,13 +141,13 @@ func Start(ctx context.Context, opts Options) (*Client, error) {
 		}
 		u, _ := url.Parse(r.url)
 		if !isLoopback(r.url) {
-			return nil, sdkError(CodeNotRunning, fmt.Sprintf("no hangui server at %s", r.url),
-				"Start runs a server only on this machine: start `hangui serve` there, or use a 127.0.0.1 address", nil)
+			return nil, sdkError(CodeNotRunning, fmt.Sprintf("no guiro server at %s", r.url),
+				"Start runs a server only on this machine: start `guiro serve` there, or use a 127.0.0.1 address", nil)
 		}
 		if portBusy(u.Host) {
 			return nil, sdkError(CodePortInUse,
-				fmt.Sprintf("port %d is taken by a program that is not hangui", r.port),
-				"free the port, set HANGUI_PORT to another one, or use Options{Port: hangui.FreePort}", nil)
+				fmt.Sprintf("port %d is taken by a program that is not guiro", r.port),
+				"free the port, set GUIRO_PORT to another one, or use Options{Port: guiro.FreePort}", nil)
 		}
 	}
 	bin, err := EnsureBinary(ctx, opts)
@@ -253,7 +253,7 @@ func (c *Client) call(ctx context.Context, method, path string, body, out any, w
 				"the context ended before the server answered", err)
 		}
 		return sdkError(CodeNotRunning, fmt.Sprintf("%s %s: %v", method, path, err),
-			"the hangui server at "+c.url+" does not answer: is it still running?", err)
+			"the guiro server at "+c.url+" does not answer: is it still running?", err)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)

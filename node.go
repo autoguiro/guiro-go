@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import "encoding/json"
 
@@ -102,7 +102,7 @@ type DoctorReport struct {
 	Checks []DoctorCheck `json:"checks"`
 }
 
-// DoctorCheck is one check of `hangui doctor`.
+// DoctorCheck is one check of `guiro doctor`.
 type DoctorCheck struct {
 	Name   string `json:"name"`
 	Status string `json:"status"`

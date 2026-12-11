@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 //go:generate go run ./internal/genchecksums
 
@@ -23,9 +23,9 @@ import (
 	"time"
 )
 
-// DefaultDownloadURL is where releases of hangui are downloaded from unless
-// HANGUI_DOWNLOAD_URL says otherwise.
-const DefaultDownloadURL = "https://github.com/insigmo/hangui/releases/download"
+// DefaultDownloadURL is where releases of guiro are downloaded from unless
+// GUIRO_DOWNLOAD_URL says otherwise.
+const DefaultDownloadURL = "https://github.com/insigmo/guiro/releases/download"
 
 // messages is where the SDK reports finding and downloading the binary
 // (contracts.md §11.6: always stderr, never a logger).
@@ -34,14 +34,14 @@ var messages io.Writer = os.Stderr
 var announced sync.Map // path -> struct{}: "using …" is said once per process
 
 func say(format string, args ...any) {
-	fmt.Fprintf(messages, "hangui: "+format+"\n", args...)
+	fmt.Fprintf(messages, "guiro: "+format+"\n", args...)
 }
 
 func exeName() string {
 	if runtime.GOOS == "windows" {
-		return "hangui.exe"
+		return "guiro.exe"
 	}
-	return "hangui"
+	return "guiro"
 }
 
 // Platform is the "<os>-<arch>" of release files for this machine:
@@ -61,37 +61,37 @@ func Platform() string {
 	return osName + "-" + arch
 }
 
-// CacheDir is where downloaded binaries are kept: HANGUI_CACHE_DIR, or the
+// CacheDir is where downloaded binaries are kept: GUIRO_CACHE_DIR, or the
 // user cache directory ($XDG_CACHE_HOME or ~/.cache, %LOCALAPPDATA%,
-// ~/Library/Caches), each with hangui/<version>/ below it.
+// ~/Library/Caches), each with guiro/<version>/ below it.
 func CacheDir() (string, error) {
-	if d := os.Getenv("HANGUI_CACHE_DIR"); d != "" {
-		return filepath.Join(d, "hangui", Version), nil
+	if d := os.Getenv("GUIRO_CACHE_DIR"); d != "" {
+		return filepath.Join(d, "guiro", Version), nil
 	}
 	d, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(d, "hangui", Version), nil
+	return filepath.Join(d, "guiro", Version), nil
 }
 
-// EnsureBinary finds the hangui binary or downloads it, without starting a
+// EnsureBinary finds the guiro binary or downloads it, without starting a
 // server (contracts.md §11.6), and returns its path:
 //
-//  1. Options.Binary or HANGUI_BIN, as is (a missing file is
+//  1. Options.Binary or GUIRO_BIN, as is (a missing file is
 //     ErrBinaryNotFound, never replaced by a download);
-//  2. hangui on PATH, if it speaks this SDK's Protocol;
-//  3. the cache, <CacheDir>/hangui[.exe];
-//  4. a download of hangui Version for this Platform from
-//     HANGUI_DOWNLOAD_URL (default DefaultDownloadURL), checked against the
-//     sha256 table built into this package. HANGUI_DOWNLOAD=0 forbids it.
+//  2. guiro on PATH, if it speaks this SDK's Protocol;
+//  3. the cache, <CacheDir>/guiro[.exe];
+//  4. a download of guiro Version for this Platform from
+//     GUIRO_DOWNLOAD_URL (default DefaultDownloadURL), checked against the
+//     sha256 table built into this package. GUIRO_DOWNLOAD=0 forbids it.
 //
-// Every step it takes is written to stderr, prefixed "hangui:".
+// Every step it takes is written to stderr, prefixed "guiro:".
 func EnsureBinary(ctx context.Context, opts Options) (string, error) {
-	if p := firstNonEmpty(opts.Binary, os.Getenv("HANGUI_BIN")); p != "" {
+	if p := firstNonEmpty(opts.Binary, os.Getenv("GUIRO_BIN")); p != "" {
 		if st, err := os.Stat(p); err != nil || st.IsDir() {
-			return "", sdkError(CodeBinaryNotFound, fmt.Sprintf("the hangui binary %s does not exist", p),
-				"fix the path in Options.Binary / HANGUI_BIN, or unset it to let the SDK find or download hangui", err)
+			return "", sdkError(CodeBinaryNotFound, fmt.Sprintf("the guiro binary %s does not exist", p),
+				"fix the path in Options.Binary / GUIRO_BIN, or unset it to let the SDK find or download guiro", err)
 		}
 		return p, nil
 	}
@@ -102,7 +102,7 @@ func EnsureBinary(ctx context.Context, opts Options) (string, error) {
 		case err != nil:
 			pathNote = fmt.Sprintf("%s on PATH does not answer `version --format json` (%v)", p, err)
 		case v.Protocol != Protocol:
-			pathNote = fmt.Sprintf("%s on PATH is hangui %s with protocol %d, this SDK needs protocol %d", p, v.Version, v.Protocol, Protocol)
+			pathNote = fmt.Sprintf("%s on PATH is guiro %s with protocol %d, this SDK needs protocol %d", p, v.Version, v.Protocol, Protocol)
 		default:
 			announce(p, v.Version)
 			return p, nil
@@ -111,7 +111,7 @@ func EnsureBinary(ctx context.Context, opts Options) (string, error) {
 	dir, err := CacheDir()
 	if err != nil {
 		return "", sdkError(CodeBinaryNotFound, "no cache directory: "+err.Error(),
-			"set HANGUI_CACHE_DIR or HANGUI_BIN", err)
+			"set GUIRO_CACHE_DIR or GUIRO_BIN", err)
 	}
 	target := filepath.Join(dir, exeName())
 	if isFile(target) {
@@ -167,16 +167,16 @@ func isFile(p string) bool {
 }
 
 func downloadURL() string {
-	base := strings.TrimRight(firstNonEmpty(os.Getenv("HANGUI_DOWNLOAD_URL"), DefaultDownloadURL), "/")
-	return fmt.Sprintf("%s/v%s/hangui-%s-%s.gz", base, Version, Version, Platform())
+	base := strings.TrimRight(firstNonEmpty(os.Getenv("GUIRO_DOWNLOAD_URL"), DefaultDownloadURL), "/")
+	return fmt.Sprintf("%s/v%s/guiro-%s-%s.gz", base, Version, Version, Platform())
 }
 
 func download(ctx context.Context, dir, target string, notFoundLine bool) (string, error) {
 	url := downloadURL()
-	if v := strings.ToLower(strings.TrimSpace(os.Getenv("HANGUI_DOWNLOAD"))); v == "0" || v == "false" {
+	if v := strings.ToLower(strings.TrimSpace(os.Getenv("GUIRO_DOWNLOAD"))); v == "0" || v == "false" {
 		return "", sdkError(CodeBinaryNotFound,
-			"hangui is not on HANGUI_BIN, PATH or in the cache, and HANGUI_DOWNLOAD forbids downloading it",
-			fmt.Sprintf("download %s, unpack it (gzip) and set HANGUI_BIN to the file", url), nil)
+			"guiro is not on GUIRO_BIN, PATH or in the cache, and GUIRO_DOWNLOAD forbids downloading it",
+			fmt.Sprintf("download %s, unpack it (gzip) and set GUIRO_BIN to the file", url), nil)
 	}
 	want, ok := checksums[Platform()]
 	if !ok {
@@ -187,13 +187,13 @@ func download(ctx context.Context, dir, target string, notFoundLine bool) (strin
 		sort.Strings(avail)
 		list := strings.Join(avail, ", ")
 		if list == "" {
-			list = "none: this build of hangui-go has no checksum table (`go generate` before the tag)"
+			list = "none: this build of guiro-go has no checksum table (`go generate` before the tag)"
 		}
 		return "", sdkError(CodeBinaryNotFound,
-			fmt.Sprintf("hangui %s has no build for %s; available: %s", Version, Platform(), list),
-			"build hangui for this machine and set HANGUI_BIN to it", nil)
+			fmt.Sprintf("guiro %s has no build for %s; available: %s", Version, Platform(), list),
+			"build guiro for this machine and set GUIRO_BIN to it", nil)
 	}
-	timeout, err := envDuration("HANGUI_DOWNLOAD_TIMEOUT_MS", 120*time.Second)
+	timeout, err := envDuration("GUIRO_DOWNLOAD_TIMEOUT_MS", 120*time.Second)
 	if err != nil {
 		return "", err
 	}
@@ -211,7 +211,7 @@ func download(ctx context.Context, dir, target string, notFoundLine bool) (strin
 	}
 
 	if notFoundLine {
-		say("binary not found (HANGUI_BIN, PATH, cache) — downloading %s for %s", Version, Platform())
+		say("binary not found (GUIRO_BIN, PATH, cache) — downloading %s for %s", Version, Platform())
 	}
 	say("%s", url)
 	say("  -> %s", target)
@@ -227,9 +227,9 @@ func download(ctx context.Context, dir, target string, notFoundLine bool) (strin
 
 func downloadFailed(url, kind string, err error) *Error {
 	return &Error{Code: CodeDownloadFailed, Err: err,
-		Message: fmt.Sprintf("cannot download hangui %s from %s", Version, url),
+		Message: fmt.Sprintf("cannot download guiro %s from %s", Version, url),
 		Cause:   &Error{Code: kind, Message: err.Error()},
-		Fix:     fmt.Sprintf("check the network (HTTPS_PROXY, NO_PROXY), or download %s yourself, unpack it (gzip) and set HANGUI_BIN", url)}
+		Fix:     fmt.Sprintf("check the network (HTTPS_PROXY, NO_PROXY), or download %s yourself, unpack it (gzip) and set GUIRO_BIN", url)}
 }
 
 // fetch downloads url, unpacks it into a temporary file next to target,
@@ -254,7 +254,7 @@ func fetch(ctx context.Context, url, dir, target, want string, timeout time.Dura
 	if err != nil {
 		return 0, downloadFailed(url, "gzip", err)
 	}
-	tmp, err := os.CreateTemp(dir, ".hangui-*.tmp")
+	tmp, err := os.CreateTemp(dir, ".guiro-*.tmp")
 	if err != nil {
 		return 0, downloadFailed(url, "cache", err)
 	}
@@ -276,7 +276,7 @@ func fetch(ctx context.Context, url, dir, target, want string, timeout time.Dura
 	}
 	if got := hex.EncodeToString(h.Sum(nil)); !strings.EqualFold(got, want) {
 		return 0, downloadFailed(url, "checksum",
-			fmt.Errorf("sha256 of the unpacked binary is %s, the table of hangui-go %s says %s", got, Version, want))
+			fmt.Errorf("sha256 of the unpacked binary is %s, the table of guiro-go %s says %s", got, Version, want))
 	}
 	if err := tmp.Close(); err != nil {
 		return 0, downloadFailed(url, "cache", err)
@@ -308,7 +308,7 @@ func lockDir(ctx context.Context, dir, target string, timeout time.Duration) (fu
 			return nil, &Error{Code: CodeDownloadFailed, Err: err,
 				Message: "cannot create the download lock " + lock,
 				Cause:   &Error{Code: "cache", Message: err.Error()},
-				Fix:     "check that the cache directory is writable, or set HANGUI_CACHE_DIR"}
+				Fix:     "check that the cache directory is writable, or set GUIRO_CACHE_DIR"}
 		}
 		if isFile(target) {
 			return func() {}, nil
@@ -318,7 +318,7 @@ func lockDir(ctx context.Context, dir, target string, timeout time.Duration) (fu
 			continue
 		}
 		if !waited {
-			say("another process is downloading hangui %s — waiting for %s", Version, lock)
+			say("another process is downloading guiro %s — waiting for %s", Version, lock)
 			waited = true
 		}
 		if time.Now().After(deadline) {

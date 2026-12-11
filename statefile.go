@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"encoding/json"
@@ -8,7 +8,7 @@ import (
 	"runtime"
 )
 
-// stateFile is `serve-<port>.json` written by `hangui serve` (contracts.md
+// stateFile is `serve-<port>.json` written by `guiro serve` (contracts.md
 // §10.1).
 type stateFile struct {
 	URL      string `json:"url"`
@@ -19,7 +19,7 @@ type stateFile struct {
 	Protocol int    `json:"protocol"`
 }
 
-// stateDir is where `hangui serve` keeps its state files.
+// stateDir is where `guiro serve` keeps its state files.
 func stateDir() string {
 	if runtime.GOOS == "windows" {
 		base := os.Getenv("LOCALAPPDATA")
@@ -28,12 +28,12 @@ func stateDir() string {
 				base = filepath.Join(home, "AppData", "Local")
 			}
 		}
-		return filepath.Join(base, "hangui", "run")
+		return filepath.Join(base, "guiro", "run")
 	}
 	if d := os.Getenv("XDG_RUNTIME_DIR"); d != "" {
-		return filepath.Join(d, "hangui")
+		return filepath.Join(d, "guiro")
 	}
-	return filepath.Join(os.TempDir(), fmt.Sprintf("hangui-%d", os.Getuid()))
+	return filepath.Join(os.TempDir(), fmt.Sprintf("guiro-%d", os.Getuid()))
 }
 
 func stateFilePath(port int) string {

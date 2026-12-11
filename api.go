@@ -1,4 +1,4 @@
-package hangui
+package guiro
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Option changes one call: hangui.Timeout(d), hangui.NoFallback(), ... An
+// Option changes one call: guiro.Timeout(d), guiro.NoFallback(), ... An
 // option a call does not use is ignored.
 type Option func(*callOpts)
 
@@ -93,7 +93,7 @@ func Probe(p string) Option { return func(o *callOpts) { o.probe = p } }
 // CDP launches the command with the Chrome DevTools Protocol enabled.
 func CDP() Option { return func(o *callOpts) { o.cdp = true } }
 
-// Using gives the top-level hangui.Launch the Options of its server.
+// Using gives the top-level guiro.Launch the Options of its server.
 func Using(opts Options) Option { return func(o *callOpts) { o.server = &opts } }
 
 func (c *Client) waitOf(o *callOpts) time.Duration {
@@ -145,7 +145,7 @@ type launchReply struct {
 }
 
 // Launch runs a command and waits until its application is in the tree
-// (default 10 s, hangui.Timeout changes it). Options: Args, Env, Dir, Probe,
+// (default 10 s, guiro.Timeout changes it). Options: Args, Env, Dir, Probe,
 // CDP, Timeout. Close closes the application; Client.Close closes every
 // application the client launched.
 func (c *Client) Launch(ctx context.Context, command string, opts ...Option) (*App, error) {
@@ -240,7 +240,7 @@ func treeBody(selector, format string, o *callOpts) map[string]any {
 }
 
 // Find returns every element matching selector, in document order. Nothing
-// matching is ErrNotFound. By default Find does not wait; hangui.Timeout(d)
+// matching is ErrNotFound. By default Find does not wait; guiro.Timeout(d)
 // waits for at least one match.
 func (c *Client) Find(ctx context.Context, selector string, opts ...Option) ([]Node, error) {
 	o := collect(opts)
@@ -422,7 +422,7 @@ func (c *Client) act(ctx context.Context, action, selector string, extra map[str
 	return &out, nil
 }
 
-// App is an application launched through hangui.
+// App is an application launched through guiro.
 type App struct {
 	// PID of the launched process.
 	PID int
@@ -467,7 +467,7 @@ func (a *App) Screenshot(ctx context.Context, opts ...Option) ([]byte, error) {
 }
 
 // Close closes the application (politely, killing it after 5 s). An App
-// from the top-level hangui.Launch also closes its server, if it started
+// from the top-level guiro.Launch also closes its server, if it started
 // one. Closing an application that is already gone is not an error.
 func (a *App) Close() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -483,7 +483,7 @@ func (a *App) Close() error {
 }
 
 // Launch starts or joins a server (Start, with the Options given by
-// hangui.Using) and launches command in it. The App owns that client:
+// guiro.Using) and launches command in it. The App owns that client:
 // app.Close() closes the application and the server, if Start started it.
 // For a short script with no test fixture around it.
 func Launch(ctx context.Context, command string, opts ...Option) (*App, error) {
