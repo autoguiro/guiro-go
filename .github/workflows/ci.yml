@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     tags: ["v*"]
   pull_request:
 
@@ -68,6 +68,8 @@ jobs:
       - name: checksum table matches the release
         run: go generate ./... && git diff --exit-code checksums_gen.go
       - name: first run downloads
-        run: go test -count=1 -v ./examples 2>&1 | tee first.log; grep -q "guiro: binary not found" first.log
+        run: |
+          go test -count=1 -v ./examples 2>&1 | tee first.log; grep -q "guiro: binary not found" first.log
       - name: second run takes the cache
-        run: go test -count=1 -v ./examples 2>&1 | tee second.log; ! grep -q "downloading" second.log
+        run: |
+          go test -count=1 -v ./examples 2>&1 | tee second.log; ! grep -q "downloading" second.log
