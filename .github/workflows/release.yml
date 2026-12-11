@@ -1,0 +1,51 @@
+# A tag vX.Y.Z of this repository is the Go release (guiro batch 21 task 5):
+# `go get github.com/autoguiro/guiro-go@vX.Y.Z` works from the tag itself.
+# This workflow checks the tag is releasable and asks the Go module proxy to
+# fetch it, so pkg.go.dev and `go get` see it at once.
+#
+# Before tagging: GUIRO_VERSION names the guiro release of the same version,
+# and checksums_gen.go is regenerated from its checksums.json (`go generate`)
+# and committed — a Go module is its source, there is no build step to embed
+# the table in.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+
+      - name: Versions agree, the checksum table is the release's
+        run: |
+          v="$(tr -d '[:space:]' < GUIRO_VERSION)"
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, GUIRO_VERSION $v" >&2; exit 1; }
+          go generate ./...
+          git diff --exit-code checksums_gen.go
+          n="$(grep -cE '"(linux|windows|macos)-(x86_64|arm64)": *"[0-9a-f]{64}"' checksums_gen.go)"
+          [ "$n" -eq 6 ] || { echo "expected 6 checksums in checksums_gen.go, found $n" >&2; exit 1; }
+
+      - name: Every binary of the release answers
+        run: |
+          v="$(tr -d '[:space:]' < GUIRO_VERSION)"
+          base="https://github.com/autoguiro/guiro/releases/download/v$v"
+          for p in linux-x86_64 linux-arm64 windows-x86_64 windows-arm64 macos-x86_64 macos-arm64; do
+            curl -fsSIL -o /dev/null "$base/guiro-$v-$p.gz" && echo "200 guiro-$v-$p.gz"
+          done
+
+      - name: Go module proxy fetches the tag
+        run: |
+          mod="github.com/autoguiro/guiro-go"
+          curl -fsS "https://proxy.golang.org/$mod/@v/$GITHUB_REF_NAME.info"; echo
+          mkdir -p /tmp/probe && cd /tmp/probe
+          go mod init probe >/dev/null 2>&1
+          GOFLAGS=-mod=mod GOPROXY=https://proxy.golang.org go get "$mod@$GITHUB_REF_NAME"
