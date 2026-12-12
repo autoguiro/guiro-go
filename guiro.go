@@ -24,7 +24,7 @@ package guiro
 
 // Version is the guiro release this SDK is built for (the GUIRO_VERSION
 // file). The SDK downloads the guiro binary of exactly this version (§11.6).
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // Protocol is the version of the HTTP API this SDK speaks; a server that
 // reports another protocol in GET /v1/health is refused with
