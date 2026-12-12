@@ -28,10 +28,7 @@ func TestStandKeslGUI(t *testing.T) {
 	if _, err := view.Invoke(ctx(t)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.Locator(`*[name="Protection Center"]`).Invoke(ctx(t), guiro.Timeout(15*time.Second)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := app.Locator(`*[name~="Protection Center"]`).Wait(ctx(t), guiro.Timeout(15*time.Second)); err != nil {
+	if _, err := app.Locator(`pane[name="Protection Center"]`).Wait(ctx(t), guiro.Timeout(15*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 }
