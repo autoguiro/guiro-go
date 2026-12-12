@@ -51,6 +51,43 @@ func TestScan(t *testing.T) {
 - Without a test: `app, err := guiro.Launch(ctx, "kesl-gui")`; `app.Close()`
   also stops the server it started.
 
+## Writing a test (with or without an AI)
+
+The guide [Writing a GUI test](https://github.com/autoguiro/guiro/blob/master/docs/testing.md) is the short version of everything
+below, for an AI agent that was given only this package: explore the
+application with `guiro mcp` (`snapshot`, `selector_for`), then write the
+test with **selectors** (never `eN` refs), actions (they wait by themselves)
+and a wait for the expected state. No sleeps, no coordinates.
+
+Install with `go get github.com/autoguiro/guiro-go`; `guirotest.Start` joins a running `guiro serve` or starts one, downloading guiro on first use (`GUIRO_BIN`, `GUIRO_DOWNLOAD=0`, see “The guiro binary”).
+
+```go
+func TestMultiply(t *testing.T) {
+	app := guirotest.Launch(t, guirotest.Start(t), "gnome-calculator")
+	for _, key := range []string{"1", "7", "×", "2", "3", "="} {
+		if _, err := app.Locator(`button[name="` + key + `"]`).Invoke(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := app.Locator(`edit[value~="391"]`).Wait(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+```
+
+| Error | What to change |
+|---|---|
+| `ErrNotFound` | the selector: compare with `Candidates` in the message |
+| `ErrAmbiguous` | add `id`, a parent step or `:nth(N)` |
+| `ErrDisabled` | wait for the state that enables the element |
+| `ErrTimeout` | the expected state, or `guiro.Timeout(d)` |
+| `ErrProtocolMismatch` | install guiro of this module's version |
+| `ErrBinaryNotFound` | `GUIRO_BIN`, or allow the download |
+
+`examples/` holds the same two scenarios as every other guiro SDK:
+gnome-calculator (`1 7 × 2 3 =` → `391`, accessibility) and kesl-gui
+(`View` → `Protection Center`, Qt probe).
+
 ## Settings
 
 First found wins (contracts.md §11.1):
