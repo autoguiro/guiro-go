@@ -27,7 +27,7 @@ func FPS(n int) Option { return func(o *callOpts) { o.fps = n } }
 
 // MaxDuration ends a recording by itself after d; Stop then still answers
 // the file, and Recording.Truncated says it ended this way.
-func MaxDuration(d time.Duration) Option { return func(o *callOpts) { o.maxSeconds = d } }
+func MaxDuration(d time.Duration) Option { return func(o *callOpts) { o.maxDuration = d } }
 
 // Supports reports whether the server lists feature in GET /v1/health
 // ("marks", "record"). A server older than guiro 0.3.0 lists none.
@@ -118,8 +118,8 @@ func (c *Client) startRecording(ctx context.Context, body map[string]any, o *cal
 	if o.marks != nil {
 		body["marks"] = *o.marks
 	}
-	if o.maxSeconds > 0 {
-		body["max_seconds"] = o.maxSeconds.Seconds()
+	if o.maxDuration > 0 {
+		body["max_seconds"] = o.maxDuration.Seconds()
 	}
 	var reply recordReply
 	if err := c.call(ctx, http.MethodPost, "/v1/record/start", body, &reply, wait); err != nil {

@@ -15,23 +15,23 @@ import (
 type Option func(*callOpts)
 
 type callOpts struct {
-	timeout    *time.Duration
-	noFallback bool
-	button     string
-	count      int
-	state      string
-	depth      *int
-	all        bool
-	source     string
-	args       []string
-	env        map[string]string
-	cwd        string
-	probe      string
-	cdp        bool
-	server     *Options
-	marks      *bool
-	fps        int
-	maxSeconds time.Duration
+	timeout     *time.Duration
+	noFallback  bool
+	button      string
+	count       int
+	state       string
+	depth       *int
+	all         bool
+	source      string
+	args        []string
+	env         map[string]string
+	cwd         string
+	probe       string
+	cdp         bool
+	server      *Options
+	marks       *bool
+	fps         int
+	maxDuration time.Duration
 }
 
 func collect(opts []Option) *callOpts {
