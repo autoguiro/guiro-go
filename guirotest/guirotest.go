@@ -1,6 +1,6 @@
 // Package guirotest wires guiro into `go test`: a server per test or per
-// package, applications closed at the end of each test, and a screenshot and
-// the element tree of a failed test kept for whoever fixes it.
+// package, applications closed at the end of each test, and a video, a
+// screenshot and the element tree of a failed test kept for whoever fixes it.
 //
 // A server per test:
 //
@@ -18,10 +18,16 @@
 //	func TestMain(m *testing.M) { os.Exit(guirotest.Main(m)) }
 //
 // Settings are the flags -guiro.url, -guiro.port, -guiro.token,
-// -guiro.bin, -guiro.fixture and -guiro.timeout, then the environment of
+// -guiro.bin, -guiro.fixture, -guiro.timeout and -guiro.video, then the environment of
 // contracts.md §11.1 (GUIRO_URL, GUIRO_PORT, GUIRO_TOKEN, GUIRO_BIN,
-// GUIRO_TIMEOUT_MS). If a guiro server already runs on the port, the tests
+// GUIRO_TIMEOUT_MS; GUIRO_VIDEO). If a guiro server already runs on the port, the tests
 // use it and leave it running.
+//
+// Video: with -guiro.video=on or retain-on-failure (or GUIRO_VIDEO), Launch
+// records the application from its start to the end of the test and a
+// failed test leaves <test>.mp4, <test>.png (with the marks of the last
+// action) and <test>.tree.txt in a directory under GUIRO_ARTIFACTS_DIR (the
+// OS temp directory by default); a passing test keeps the video only with on.
 package guirotest
 
 import (
@@ -31,6 +37,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -45,6 +52,7 @@ var (
 	flagBin     = flag.String("guiro.bin", "", "path of the guiro binary (GUIRO_BIN)")
 	flagFixture = flag.String("guiro.fixture", "", "run the started server on a recorded tree (guiro serve --fixture)")
 	flagTimeout = flag.Duration("guiro.timeout", 0, "default auto-wait of actions (GUIRO_TIMEOUT_MS)")
+	flagVideo   = flag.String("guiro.video", "", "record applications: off (default), on, or retain-on-failure (GUIRO_VIDEO)")
 )
 
 var (
@@ -153,8 +161,10 @@ func Start(t testing.TB, opts ...guiro.Options) *guiro.Client {
 
 // Launch launches command through c and closes the application by
 // t.Cleanup. If the test has failed by then, a screenshot and the text tree
-// of the application are saved first and their paths logged. Options are
-// those of Client.Launch (guiro.Args, guiro.Env, ...).
+// of the application are saved first and their paths logged. With video on
+// (-guiro.video or GUIRO_VIDEO) the application is recorded from its launch
+// to the end of the test, see Watch. Options are those of Client.Launch
+// (guiro.Args, guiro.Env, ...).
 func Launch(t testing.TB, c *guiro.Client, command string, opts ...guiro.Option) *guiro.App {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -164,46 +174,97 @@ func Launch(t testing.TB, c *guiro.Client, command string, opts ...guiro.Option)
 		t.Fatalf("guirotest: cannot launch %s: %v", command, err)
 	}
 	t.Cleanup(func() {
-		if t.Failed() {
-			saveArtifacts(t, c, app.Name, app.Selector())
-		}
 		if err := app.Close(); err != nil {
 			t.Errorf("guirotest: closing %s (pid %d): %v", command, app.PID, err)
 		}
 	})
+	Watch(t, c, app.Name) // its cleanup runs before the one above: the application is still open
 	return app
 }
 
-// OnFailure registers a t.Cleanup that saves a screenshot and the text tree
-// of the application named app (the whole screen and desktop if empty) when
-// the test has failed. Use it for applications the test did not launch
-// through Launch.
+// OnFailure is Watch under its older name.
 func OnFailure(t testing.TB, c *guiro.Client, app string) {
 	t.Helper()
-	t.Cleanup(func() {
-		if t.Failed() {
-			SaveArtifacts(t, c, app)
+	Watch(t, c, app)
+}
+
+// Watch keeps what a failed test needs: a t.Cleanup saves <test>.png (the
+// application's window, with the marks of the last action) and
+// <test>.tree.txt when the test has failed. Use it for applications the
+// test did not launch through Launch (app is empty for the whole screen and
+// desktop).
+//
+// With video on, Watch also starts recording app (the screen if empty) at
+// once, and the cleanup saves <test>.mp4 as well: with "on" for every test,
+// with "retain-on-failure" only for a failed one. A recording that cannot
+// start (no codec, a server older than guiro 0.3.0, a recording already
+// running on the server) is logged and the test goes on without it.
+func Watch(t testing.TB, c *guiro.Client, app string) {
+	t.Helper()
+	mode := VideoMode()
+	selector := ""
+	if app != "" {
+		selector = `application[name="` + app + `"]`
+	}
+	var rec *guiro.Recording
+	if mode != VideoOff {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		var err error
+		if app != "" {
+			rec, err = c.StartRecordingApp(ctx, app)
+		} else {
+			rec, err = c.StartRecording(ctx, "")
 		}
+		cancel()
+		if err != nil {
+			t.Logf("guirotest: no video of %q: %v", app, err)
+			rec = nil
+		}
+	}
+	t.Cleanup(func() {
+		failed := t.Failed()
+		dir := ""
+		if failed {
+			dir = saveArtifacts(t, c, app, selector, "")
+		}
+		if rec == nil {
+			return
+		}
+		if mode != VideoOn && !failed {
+			if err := rec.Close(); err != nil {
+				t.Logf("guirotest: ending the recording: %v", err)
+			}
+			return
+		}
+		if dir == "" {
+			dir = artifactDir(t)
+		}
+		if dir == "" {
+			_ = rec.Close()
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		path, err := rec.Stop(ctx, filepath.Join(dir, artifactStem(t)+".mp4"))
+		if err != nil {
+			t.Logf("guirotest: no video saved: %v", err)
+			return
+		}
+		t.Logf("guirotest: video saved in %s", path)
 	})
 }
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-// SaveArtifacts writes screenshot.png and tree.txt of the application named
-// app (the whole screen and desktop if empty) into a new directory, logs
-// its path and returns it. The directory is under GUIRO_ARTIFACTS_DIR if
-// set, otherwise under the OS temp directory; it is not removed with the
-// test (t.TempDir would be), so the files outlive the run.
-func SaveArtifacts(t testing.TB, c *guiro.Client, app string) string {
-	t.Helper()
-	selector := ""
-	if app != "" {
-		selector = `application[name="` + app + `"]`
-	}
-	return saveArtifacts(t, c, app, selector)
+func artifactStem(t testing.TB) string {
+	return unsafeName.ReplaceAllString(t.Name(), "_")
 }
 
-func saveArtifacts(t testing.TB, c *guiro.Client, app, selector string) string {
+// artifactDir makes a new directory for the files of this test: under
+// GUIRO_ARTIFACTS_DIR if set, otherwise under the OS temp directory. It is
+// not removed with the test (t.TempDir would be), so the files outlive the
+// run. It is empty if the directory cannot be made.
+func artifactDir(t testing.TB) string {
 	t.Helper()
 	base := os.Getenv("GUIRO_ARTIFACTS_DIR")
 	if base == "" {
@@ -213,29 +274,84 @@ func saveArtifacts(t testing.TB, c *guiro.Client, app, selector string) string {
 		t.Logf("guirotest: cannot save artifacts: %v", err)
 		return ""
 	}
-	dir, err := os.MkdirTemp(base, unsafeName.ReplaceAllString(t.Name(), "_")+"-")
+	dir, err := os.MkdirTemp(base, artifactStem(t)+"-")
 	if err != nil {
 		t.Logf("guirotest: cannot save artifacts: %v", err)
 		return ""
 	}
+	return dir
+}
+
+// SaveArtifacts writes <test>.png and <test>.tree.txt of the application
+// named app (the whole screen and desktop if empty) into a new directory,
+// logs its path and returns it. The screenshot carries the marks of the last
+// action where the server draws them (guiro 0.3.0 and newer).
+func SaveArtifacts(t testing.TB, c *guiro.Client, app string) string {
+	t.Helper()
+	selector := ""
+	if app != "" {
+		selector = `application[name="` + app + `"]`
+	}
+	return saveArtifacts(t, c, app, selector, "")
+}
+
+// saveArtifacts writes into dir, a new directory if dir is empty.
+func saveArtifacts(t testing.TB, c *guiro.Client, app, selector, dir string) string {
+	t.Helper()
+	if dir == "" {
+		if dir = artifactDir(t); dir == "" {
+			return ""
+		}
+	}
+	stem := artifactStem(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	marks := guiro.Marks(c.Supports("marks"))
 	var png []byte
+	var err error
 	if app != "" {
-		png, err = c.ScreenshotApp(ctx, app, guiro.Timeout(0))
+		png, err = c.ScreenshotApp(ctx, app, guiro.Timeout(0), marks)
 	} else {
-		png, err = c.Screenshot(ctx, "", guiro.Timeout(0))
+		png, err = c.Screenshot(ctx, "", guiro.Timeout(0), marks)
 	}
 	if err != nil {
 		t.Logf("guirotest: no screenshot of %q: %v", app, err)
-	} else if err := os.WriteFile(filepath.Join(dir, "screenshot.png"), png, 0o644); err != nil {
+	} else if err := os.WriteFile(filepath.Join(dir, stem+".png"), png, 0o644); err != nil {
 		t.Logf("guirotest: %v", err)
 	}
 	if text, err := c.TreeText(ctx, selector); err != nil {
 		t.Logf("guirotest: no tree of %q: %v", selector, err)
-	} else if err := os.WriteFile(filepath.Join(dir, "tree.txt"), []byte(text), 0o644); err != nil {
+	} else if err := os.WriteFile(filepath.Join(dir, stem+".tree.txt"), []byte(text), 0o644); err != nil {
 		t.Logf("guirotest: %v", err)
 	}
 	t.Logf("guirotest: screenshot and tree saved in %s", dir)
 	return dir
+}
+
+// Video modes of -guiro.video and GUIRO_VIDEO.
+const (
+	VideoOff             = "off"
+	VideoOn              = "on"
+	VideoRetainOnFailure = "retain-on-failure"
+)
+
+// VideoMode is the mode set by -guiro.video, else GUIRO_VIDEO, else "off".
+// Anything but off, on and retain-on-failure is a mistake of the setting:
+// it is reported on stderr and read as off.
+func VideoMode() string {
+	if !flag.Parsed() {
+		flag.Parse()
+	}
+	mode := strings.ToLower(strings.TrimSpace(*flagVideo))
+	if mode == "" {
+		mode = strings.ToLower(strings.TrimSpace(os.Getenv("GUIRO_VIDEO")))
+	}
+	switch mode {
+	case "", VideoOff:
+		return VideoOff
+	case VideoOn, VideoRetainOnFailure:
+		return mode
+	}
+	fmt.Fprintf(os.Stderr, "guirotest: video %q is not one of off, on, retain-on-failure; no video\n", mode)
+	return VideoOff
 }

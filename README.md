@@ -88,6 +88,37 @@ func TestMultiply(t *testing.T) {
 gnome-calculator (`1 7 × 2 3 =` → `391`, accessibility) and kesl-gui
 (`View` → `Protection Center`, Qt probe).
 
+## Video and screenshots
+
+Needs guiro 0.3.0 or newer; an older server gives `ErrUnsupported` with `Fix: install guiro >= 0.3.0`, before any request.
+
+```go
+rec, err := app.StartRecording(ctx)        // the window of app; c.StartRecording(ctx, "") records the screen
+if err != nil { t.Fatal(err) }
+defer rec.Close()                          // frees the server's one recording slot if the test ends early
+// ... clicks, typing ...
+path, err := rec.Stop(ctx, "out/scan.mp4") // or rec.StopBytes(ctx)
+png, err := app.Screenshot(ctx, guiro.Marks(true)) // the window with the last action drawn in
+```
+
+`Stop` writes an H.264 MP4 on the machine where the test runs and returns its path. Options: `guiro.FPS(n)`,
+`guiro.Marks(false)`, `guiro.MaxDuration(d)`. `Marks(true)` also works on `Client.Screenshot`, `ScreenshotApp` and
+`Locator.Screenshot`. The first recording downloads Cisco's OpenH264 codec (about 1 MB) once into the guiro cache
+(`GUIRO_DOWNLOAD=0` forbids it). *OpenH264 Video Codec provided by Cisco Systems, Inc.*: the library is Cisco's, under
+Cisco's licence; guiro does not ship it.
+
+With `guirotest`, set `-guiro.video` (or `GUIRO_VIDEO`) to `off` (the default), `on` or `retain-on-failure`:
+
+```
+GUIRO_VIDEO=retain-on-failure go test ./...
+```
+
+`guirotest.Launch` (and `guirotest.Watch` for an application you did not launch) records the application from its
+start to the end of the test. A failed test leaves `<test>.mp4`, `<test>.png` (the window, with the marks of the last
+action) and `<test>.tree.txt` in a new directory under `GUIRO_ARTIFACTS_DIR` (the OS temp directory by default); the
+paths are in the test log. A passing test keeps its video only with `on`. A recording that cannot start is logged and
+never fails the test. `examples/video_on_failure_test.go` fails on purpose to show the files.
+
 ## Settings
 
 First found wins (contracts.md §11.1):

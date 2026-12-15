@@ -29,6 +29,9 @@ type callOpts struct {
 	probe      string
 	cdp        bool
 	server     *Options
+	marks      *bool
+	fps        int
+	maxSeconds time.Duration
 }
 
 func collect(opts []Option) *callOpts {
@@ -328,6 +331,12 @@ func (c *Client) ScreenshotApp(ctx context.Context, app string, opts ...Option) 
 func (c *Client) screenshot(ctx context.Context, body map[string]any, o *callOpts) ([]byte, error) {
 	wait := c.waitOf(o)
 	body["timeout_ms"] = ms(wait)
+	if o.marks != nil && *o.marks {
+		if err := c.requireFeature("marks", "a screenshot with marks"); err != nil {
+			return nil, err
+		}
+		body["marks"] = true
+	}
 	var png []byte
 	if err := c.call(ctx, http.MethodPost, "/v1/screenshot", body, &png, wait); err != nil {
 		return nil, err

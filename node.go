@@ -88,6 +88,8 @@ type Health struct {
 	Protocol int    `json:"protocol"`
 	PID      int    `json:"pid"`
 	Fixture  bool   `json:"fixture"`
+	// Features the server offers beyond protocol 1: "marks", "record".
+	Features []string `json:"features"`
 }
 
 // SelectorReport is the answer of SelectorFor and friends.

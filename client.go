@@ -223,6 +223,13 @@ func (c *Client) Close() error {
 // to decode JSON into. wait is the server-side auto-wait of the request, so
 // that the HTTP deadline outlasts it.
 func (c *Client) call(ctx context.Context, method, path string, body, out any, wait time.Duration) error {
+	_, err := c.callHeader(ctx, method, path, body, out, wait)
+	return err
+}
+
+// callHeader is call that also returns the headers of the answer (the
+// recording's X-Guiro-* ones).
+func (c *Client) callHeader(ctx context.Context, method, path string, body, out any, wait time.Duration) (http.Header, error) {
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, wait+60*time.Second)
@@ -232,13 +239,13 @@ func (c *Client) call(ctx context.Context, method, path string, body, out any, w
 	if body != nil {
 		data, err := json.Marshal(body)
 		if err != nil {
-			return sdkError(CodeUsage, "cannot encode the request: "+err.Error(), "", err)
+			return nil, sdkError(CodeUsage, "cannot encode the request: "+err.Error(), "", err)
 		}
 		rd = bytes.NewReader(data)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, c.url+path, rd)
 	if err != nil {
-		return sdkError(CodeUsage, err.Error(), "", err)
+		return nil, sdkError(CodeUsage, err.Error(), "", err)
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -249,31 +256,31 @@ func (c *Client) call(ctx context.Context, method, path string, body, out any, w
 	resp, err := c.http.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return sdkError(CodeTimeout, fmt.Sprintf("%s %s: %v", method, path, ctx.Err()),
+			return nil, sdkError(CodeTimeout, fmt.Sprintf("%s %s: %v", method, path, ctx.Err()),
 				"the context ended before the server answered", err)
 		}
-		return sdkError(CodeNotRunning, fmt.Sprintf("%s %s: %v", method, path, err),
+		return nil, sdkError(CodeNotRunning, fmt.Sprintf("%s %s: %v", method, path, err),
 			"the guiro server at "+c.url+" does not answer: is it still running?", err)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return sdkError(CodeInternal, fmt.Sprintf("%s %s: reading the answer: %v", method, path, err), "", err)
+		return nil, sdkError(CodeInternal, fmt.Sprintf("%s %s: reading the answer: %v", method, path, err), "", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return parseErrorBody(resp.StatusCode, data)
+		return nil, parseErrorBody(resp.StatusCode, data)
 	}
 	switch o := out.(type) {
 	case nil:
-		return nil
+		return resp.Header, nil
 	case *[]byte:
 		*o = data
-		return nil
+		return resp.Header, nil
 	default:
 		if err := json.Unmarshal(data, out); err != nil {
-			return sdkError(CodeInternal, fmt.Sprintf("%s %s: the answer is not the expected JSON: %v", method, path, err), "", err)
+			return nil, sdkError(CodeInternal, fmt.Sprintf("%s %s: the answer is not the expected JSON: %v", method, path, err), "", err)
 		}
-		return nil
+		return resp.Header, nil
 	}
 }
 

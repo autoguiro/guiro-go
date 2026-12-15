@@ -31,6 +31,7 @@ type confSuite struct {
 
 type confCase struct {
 	Name  string     `json:"name"`
+	Needs []string   `json:"needs"`
 	Steps []confStep `json:"steps"`
 }
 
@@ -49,6 +50,8 @@ type confStep struct {
 		ContentType string          `json:"content_type"`
 		JSON        json.RawMessage `json:"json"`
 		PNG         json.RawMessage `json:"png"`
+		PrefixHex   string          `json:"prefix_hex"`
+		Headers     map[string]any  `json:"headers"`
 	} `json:"expect"`
 }
 
@@ -92,6 +95,11 @@ func TestConformance(t *testing.T) {
 	passed := 0
 	for _, cs := range suite.Cases {
 		ok := t.Run(cs.Name, func(t *testing.T) {
+			for _, need := range cs.Needs {
+				if !hasNeed(t, srv, need) {
+					t.Skipf("the server has no %s", need)
+				}
+			}
 			resp, body := rawRequest(t, srv, "POST", "/v1/fixture/reset", nil, nil, true, nil)
 			if resp.StatusCode != 200 {
 				t.Fatalf("fixture/reset: HTTP %d %s", resp.StatusCode, body)
@@ -206,6 +214,14 @@ func runStep(t *testing.T, srv *server, i int, st *confStep) {
 			t.Fatalf("%s: %s\nbody: %s", where, msg, data)
 		}
 	}
+	if ex.PrefixHex != "" && !prefixMatches(ex.PrefixHex, data) {
+		t.Fatalf("%s: the body starts %x, want %s", where, data[:min(len(data), 12)], ex.PrefixHex)
+	}
+	for name, rule := range ex.Headers {
+		if msg := headerProblem(name, rule, resp.Header.Get(name)); msg != "" {
+			t.Fatalf("%s: %s", where, msg)
+		}
+	}
 	if len(ex.PNG) > 0 {
 		sig := []byte("\x89PNG\r\n\x1a\n")
 		if len(data) < 24 || !bytes.Equal(data[:8], sig) {
@@ -223,6 +239,74 @@ func runStep(t *testing.T, srv *server, i int, st *confStep) {
 			t.Fatalf("%s: %s", where, msg)
 		}
 	}
+}
+
+// hasNeed says whether the server has what a case's `needs` names
+// (conformance/README.md): video_encoder is there unless downloads are off
+// and the codec is not in the cache.
+func hasNeed(t *testing.T, srv *server, need string) bool {
+	t.Helper()
+	if need != "video_encoder" {
+		return false
+	}
+	if d := strings.ToLower(os.Getenv("GUIRO_DOWNLOAD")); d != "0" && d != "false" {
+		return true
+	}
+	out, err := exec.Command(srv.bin, "doctor", "--format", "json").Output()
+	if err != nil && len(out) == 0 {
+		return false
+	}
+	var doc struct {
+		Checks []struct{ Name, Status string } `json:"checks"`
+	}
+	if json.Unmarshal(out, &doc) != nil {
+		return false
+	}
+	for _, c := range doc.Checks {
+		if c.Name == "video_encoder" && c.Status == "ok" {
+			return true
+		}
+	}
+	return false
+}
+
+// prefixMatches: two hex digits per byte, ?? is any byte.
+func prefixMatches(pattern string, data []byte) bool {
+	if len(pattern)%2 != 0 || len(data) < len(pattern)/2 {
+		return false
+	}
+	for i := 0; i < len(pattern); i += 2 {
+		digits := pattern[i : i+2]
+		if digits == "??" {
+			continue
+		}
+		b, err := strconv.ParseUint(digits, 16, 8)
+		if err != nil || data[i/2] != byte(b) {
+			return false
+		}
+	}
+	return true
+}
+
+// headerProblem applies the rule of a response header: present and equal
+// to a string ("$any": any value), or a number >= {"min": N}.
+func headerProblem(name string, rule any, got string) string {
+	if got == "" {
+		return fmt.Sprintf("header %s: absent", name)
+	}
+	switch r := rule.(type) {
+	case string:
+		if r != "$any" && got != r {
+			return fmt.Sprintf("header %s: %q, want %q", name, got, r)
+		}
+	case map[string]any:
+		min, _ := r["min"].(float64)
+		n, err := strconv.ParseFloat(got, 64)
+		if err != nil || n < min {
+			return fmt.Sprintf("header %s: %q, want a number >= %v", name, got, min)
+		}
+	}
+	return ""
 }
 
 func runProcess(t *testing.T, srv *server, fixture string, p *confProce) {
