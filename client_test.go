@@ -192,6 +192,28 @@ func TestFixtureErrors(t *testing.T) {
 	}
 }
 
+// Every user of the computer sees a command line, so the token goes to the
+// server through its environment.
+func TestStartHidesTheToken(t *testing.T) {
+	const token = "kq7Zt2-Wm9xLr4Vb8NcYd3Hs"
+	ctx := testCtx(t)
+	c, err := Start(ctx, Options{Port: FreePort, Fixture: fixturePath(t), Token: token})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if args := strings.Join(c.server.cmd.Args, " "); strings.Contains(args, token) {
+		t.Fatalf("the token is on the command line: %s", args)
+	}
+	if _, err := c.Apps(ctx); err != nil {
+		t.Fatalf("the server did not take the token: %v", err)
+	}
+	anon := newClient(c.URL(), "", time.Second)
+	if _, err := anon.Apps(ctx); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("no token: %v", err)
+	}
+}
+
 func TestStartJoinsRunningServer(t *testing.T) {
 	own := startFixture(t)
 	ctx := testCtx(t)

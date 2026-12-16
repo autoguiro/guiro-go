@@ -48,9 +48,6 @@ func startServer(ctx context.Context, bin string, r *resolved, opts *Options) (*
 	if opts.Fixture != "" {
 		args = append(args, "--fixture", opts.Fixture)
 	}
-	if r.token != "" {
-		args = append(args, "--token", r.token)
-	}
 	args = append(args, opts.Args...)
 
 	s := &server{bin: bin, done: make(chan struct{})}
@@ -64,6 +61,10 @@ func startServer(ctx context.Context, bin string, r *resolved, opts *Options) (*
 	})
 	// Not CommandContext: the server outlives the context of Start.
 	s.cmd = exec.Command(bin, args...)
+	if r.token != "" {
+		// Not `--token`: every user of the computer sees a command line.
+		s.cmd.Env = append(os.Environ(), "GUIRO_TOKEN="+r.token)
+	}
 	s.cmd.Stdout = stdout
 	s.cmd.Stderr = s.stderr
 	// Applications the server launches may inherit its pipes; do not let
