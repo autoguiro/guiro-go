@@ -143,9 +143,9 @@ the table built into this package, and caches it. Every step is written to
 stderr:
 
 ```
-guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.2.2 for linux-x86_64
-guiro: https://github.com/autoguiro/guiro/releases/download/v0.2.2/guiro-0.2.2-linux-x86_64.gz
-guiro:   -> /home/u/.cache/guiro/0.2.2/guiro
+guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.3.0 for linux-x86_64
+guiro: https://github.com/autoguiro/guiro/releases/download/v0.3.0/guiro-0.3.0-linux-x86_64.gz
+guiro:   -> /home/u/.cache/guiro/0.3.0/guiro
 guiro: 6.2 MB, sha256 ok, ready in 3.1 s
 ```
 
@@ -164,7 +164,7 @@ as an `*guiro.Error`.
 ## Developing
 
 ```
-GUIRO_BIN=/path/to/guiro GUIRO_CONFORMANCE=/path/to/guiro-conformance-0.2.2 go test ./...
+GUIRO_BIN=/path/to/guiro GUIRO_CONFORMANCE=/path/to/guiro-conformance-0.3.0 go test ./...
 go vet ./... && staticcheck ./...
 ```
 
